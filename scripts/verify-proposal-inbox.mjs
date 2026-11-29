@@ -43,9 +43,9 @@ try {
       const metrics = page.locator("article").locator("div.ml-auto")
       const metricOrder = await metrics.locator("button, span[aria-label]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label") || "").filter(Boolean))
       const saveIndex = metricOrder.findIndex((label) => /save /i.test(label))
-      const viewsIndex = metricOrder.findIndex((label) => /\d+ views?$/i.test(label))
+      const readsIndex = metricOrder.findIndex((label) => /\d+ reads?$/i.test(label))
       const starsIndex = metricOrder.findIndex((label) => /star/i.test(label))
-      if (saveIndex === -1 || viewsIndex === -1 || starsIndex === -1 || !(viewsIndex < starsIndex && starsIndex < saveIndex)) failures.push(`metrics order ${JSON.stringify(metricOrder)}`)
+      if (saveIndex === -1 || readsIndex === -1 || starsIndex === -1 || !(readsIndex < starsIndex && starsIndex < saveIndex)) failures.push(`metrics order ${JSON.stringify(metricOrder)}`)
       await page.screenshot({ path: resolve(outDir, "project.png"), fullPage: true })
       openedProject = true
     }

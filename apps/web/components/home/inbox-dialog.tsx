@@ -47,7 +47,10 @@ export function InboxDialog({ scope }: { scope: string }) {
     queryFn: ({ pageParam, signal }) => fetchInbox(pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    staleTime: 15_000,
+    // Proposals arrive from other users, so keep this window shorter than the saved-projects popover.
+    staleTime: 60_000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
     enabled: open,
   })
   const projects = query.data?.pages[0]?.projects ?? []
@@ -61,7 +64,7 @@ export function InboxDialog({ scope }: { scope: string }) {
         <DialogTrigger render={<TooltipTrigger render={<Button type="button" variant="outline" size="icon" aria-label="Inbox" />} />}>
           <span className="flex size-4 items-center justify-center" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/icons/inbox.svg" alt="" className="h-4 w-auto" />
+            <img src="/assets/icons/inbox.svg" alt="" className="h-4 w-auto dark:invert" />
           </span>
         </DialogTrigger>
         <TooltipContent side="bottom">Proposals</TooltipContent>
@@ -93,7 +96,7 @@ export function InboxDialog({ scope }: { scope: string }) {
               <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6">
                 <span className="flex size-24 items-center justify-center" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/assets/icons/package-open.svg" alt="" className="size-24" />
+                  <img src="/assets/icons/package-open.svg" alt="" className="size-24 dark:invert" />
                 </span>
                 <p className="text-center text-sm text-muted-foreground">{selectedProject ? "This project has no proposals yet" : "No projects yet."}</p>
               </div>

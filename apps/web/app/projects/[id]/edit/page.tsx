@@ -3,15 +3,17 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { connection } from "next/server"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { ObjectId } from "mongodb"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongodb"
 import { buttonVariants } from "@/components/ui/button"
 import { ProjectEditForm } from "@/components/projects/project-edit-form"
+import { storedInstitutionValue } from "@/lib/institutions/catalog-store"
 
 type EditProject = {
-  _id: ObjectId; ownerId: string; title: string; description?: string; abstract?: string;
-  institution?: string; dateStarted?: string; dateEnded?: string; projectType?: string;
+  _id: ObjectId; ownerId: string; title: string; abstract?: string;
+  institution?: string; institutionId?: string; campusId?: string | null; campus?: string; campusCustom?: boolean; dateStarted?: string; dateEnded?: string; projectType?: string;
   topics?: string[]; links?: string[]; contributors?: string[]; referenceProjectIds?: string[];
   currentVersion?: number | null; withdrawnAt?: Date
 }
@@ -23,7 +25,7 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) redirect("/login")
   const projectId = new ObjectId(id)
-  const project = await db.collection<EditProject>("projects").findOne({ _id: projectId, ownerId: session.user.id, withdrawnAt: { $exists: false } }, { projection: { ownerId: 1, title: 1, description: 1, abstract: 1, institution: 1, dateStarted: 1, dateEnded: 1, projectType: 1, topics: 1, links: 1, contributors: 1, referenceProjectIds: 1, currentVersion: 1 }, maxTimeMS: 3000 })
+  const project = await db.collection<EditProject>("projects").findOne({ _id: projectId, ownerId: session.user.id, withdrawnAt: { $exists: false } }, { projection: { ownerId: 1, title: 1, abstract: 1, institution: 1, institutionId: 1, campusId: 1, campus: 1, campusCustom: 1, dateStarted: 1, dateEnded: 1, projectType: 1, topics: 1, links: 1, contributors: 1, referenceProjectIds: 1, currentVersion: 1 }, maxTimeMS: 3000 })
   if (!project) notFound()
   const currentVersion = project.currentVersion
   if (typeof currentVersion !== "number" || !Number.isSafeInteger(currentVersion) || currentVersion < 1) return <main className="mx-auto min-h-dvh max-w-180 px-5 py-12"><h1 className="text-2xl font-medium">Edit project</h1><p className="mt-4 text-sm text-muted-foreground">This project needs a version history before it can be edited.</p><Link href={`/projects/${id}`} className={buttonVariants({ variant: "secondary", className: "mt-4" })}>Back to project</Link></main>
@@ -35,9 +37,9 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   const titles = new Map(found.map((item) => [item._id.toHexString(), item.title]))
   const references = referenceIds.map((referenceId) => ({ id: referenceId, title: titles.get(referenceId.toLowerCase()) ?? `Unavailable project (${referenceId})` }))
   const unavailableReferenceIds = references.filter((reference) => !titles.has(reference.id.toLowerCase()) || reference.id.toLowerCase() === id.toLowerCase()).map((reference) => reference.id)
-  return <ProjectEditForm initial={{ id: projectId.toHexString(), currentVersion, title: project.title, description: project.description ?? "", abstract: project.abstract ?? "", institution: project.institution ?? "", dateStarted: project.dateStarted ?? "", dateEnded: project.dateEnded ?? "", projectType: project.projectType ?? "", topics: project.topics ?? [], links: project.links ?? [], contributors: project.contributors ?? [], references, unavailableReferenceIds }} />
+  return <ProjectEditForm initial={{ id: projectId.toHexString(), currentVersion, title: project.title, abstract: project.abstract ?? "", ...storedInstitutionValue(project), dateStarted: project.dateStarted ?? "", dateEnded: project.dateEnded ?? "", projectType: project.projectType ?? "", topics: project.topics ?? [], links: project.links ?? [], contributors: project.contributors ?? [], references, unavailableReferenceIds }} />
 }
 
 export default function EditPage({ params }: PageProps<"/projects/[id]/edit">) {
-  return <Suspense fallback={<main className="min-h-dvh bg-background" />}><EditContent params={params} /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading project editor" />}><EditContent params={params} /></Suspense>
 }

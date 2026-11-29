@@ -3,10 +3,12 @@ import { connection } from "next/server"
 import { notFound, redirect } from "next/navigation"
 import { ObjectId } from "mongodb"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongodb"
 import { ownerSubmission } from "@/lib/projects/revision-submission"
 import { RevisionForm, type RevisionInitial } from "@/components/publish/revision-form"
+import { storedInstitutionValue } from "@/lib/institutions/catalog-store"
 
 async function SubmissionContent({ params }: { params: Promise<{ id: string }> }) {
   await connection()
@@ -20,8 +22,8 @@ async function SubmissionContent({ params }: { params: Promise<{ id: string }> }
   const matches = ids.length ? await db.collection("projects").find({ _id: { $in: ids.map((value) => new ObjectId(value)) }, withdrawnAt: { $exists: false } }, { projection: { title: 1 } }).toArray() : []
   const titles = new Map(matches.map((p) => [p._id.toHexString(), String(p.title)]))
   const initial: RevisionInitial = {
-    id, title: snapshot.title ?? "", description: snapshot.description ?? "", abstract: snapshot.abstract ?? "",
-    institution: snapshot.institution ?? "", dateStarted: snapshot.dateStarted ?? "", dateEnded: snapshot.dateEnded ?? "",
+    id, title: snapshot.title ?? "", abstract: snapshot.abstract ?? "",
+    ...storedInstitutionValue(snapshot), dateStarted: snapshot.dateStarted ?? "", dateEnded: snapshot.dateEnded ?? "",
     topics: snapshot.topics ?? [], links: snapshot.links ?? [], contributors: snapshot.contributors ?? [],
     references: ids.map((ref) => ({ id: ref, title: titles.get(ref.toLowerCase()) ?? "Unavailable project" })),
     unavailableIds: ids.filter((ref) => !titles.has(ref.toLowerCase())),
@@ -33,5 +35,5 @@ async function SubmissionContent({ params }: { params: Promise<{ id: string }> }
 }
 
 export default function SubmissionPage({ params }: { params: Promise<{ id: string }> }) {
-  return <Suspense fallback={<main className="p-8">Loading submission...</main>}><SubmissionContent params={params} /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading submission" />}><SubmissionContent params={params} /></Suspense>
 }

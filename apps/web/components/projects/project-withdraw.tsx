@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { invalidateProjectListings } from "@/components/projects/listing-cache"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 
 export function ProjectWithdraw({ projectId, disabled = false }: { projectId: string; disabled?: boolean }) {
@@ -22,7 +23,10 @@ export function ProjectWithdraw({ projectId, disabled = false }: { projectId: st
     try {
       const response = await fetch(`/api/projects/${projectId}`, { method: "DELETE" })
       if (!response.ok) throw new Error("Unable to withdraw this project. Please try again.")
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["project-list"] }), queryClient.invalidateQueries({ queryKey: ["project-statistics"] })])
+      await invalidateProjectListings(queryClient)
+      const withdrawn = { status: "withdrawn" as const, id: projectId.toLowerCase() }
+      queryClient.setQueriesData({ queryKey: ["project", withdrawn.id] }, withdrawn)
+      queryClient.setQueryData(["project", withdrawn.id, "latest"], withdrawn)
       setOpen(false)
       router.replace(`/projects/${projectId}`)
       router.refresh()
@@ -35,7 +39,7 @@ export function ProjectWithdraw({ projectId, disabled = false }: { projectId: st
   }
 
   return <AlertDialog open={open} onOpenChange={(next) => { if (!busy.current) { setOpen(next); if (!next) setError("") } }}>
-    <AlertDialogTrigger render={<Button variant="outline" disabled={disabled}>Withdraw project</Button>} />
+    <AlertDialogTrigger render={<Button variant="outline" disabled={disabled} aria-label="Withdraw project" className="max-sm:px-2"><span className="sm:hidden">Withdraw</span><span className="hidden sm:inline">Withdraw project</span></Button>} />
     <AlertDialogContent>
       <AlertDialogHeader><AlertDialogTitle>Withdraw this project?</AlertDialogTitle><AlertDialogDescription>All versions and their demos will no longer be publicly available. The project cannot be restored from the app. Existing links will indicate that it was withdrawn.</AlertDialogDescription></AlertDialogHeader>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

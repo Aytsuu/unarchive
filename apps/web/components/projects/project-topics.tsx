@@ -4,7 +4,8 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { topicStyles } from "@/components/projects/topic-icon"
 
 function TopicBadge({ topic }: { topic: string }) {
-  return <Badge variant="secondary" className={`h-auto min-h-7 max-w-full whitespace-normal wrap-break-word px-4 py-1 text-sm text-foreground ${topicStyles[topic]?.color ?? "bg-secondary"}`}>{topic}</Badge>
+  const color = topicStyles[topic]?.color
+  return <Badge variant="secondary" className={`h-auto min-h-7 max-w-full whitespace-normal wrap-break-word px-4 py-1 text-sm ${color ? "text-[#161616]" : "text-foreground"} ${color ?? "bg-secondary"}`}>{topic}</Badge>
 }
 
 export function ProjectTopics({ topics = [] }: { topics?: string[] }) {

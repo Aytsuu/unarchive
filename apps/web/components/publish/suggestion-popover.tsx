@@ -9,7 +9,6 @@ import type { ManuscriptCandidate, ManuscriptField } from "@/lib/manuscript/pars
 
 const labels: Record<ManuscriptField, string> = {
   title: "Project title",
-  description: "Short description",
   abstract: "Abstract",
   institution: "Institution",
   authors: "Authors / contributors",

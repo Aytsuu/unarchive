@@ -16,6 +16,7 @@ export function SubmitProposalForm({ projectId, title }: { projectId: string; ti
   const [pending, setPending] = useState(false)
   const pendingRef = useRef(false)
   const missingRequired = !message.trim()
+  const submitHint = pending || !missingRequired ? "" : "Enter a message to submit."
 
   function addPhotos(list: FileList) {
     const next = [...photos]
@@ -70,19 +71,22 @@ export function SubmitProposalForm({ projectId, title }: { projectId: string; ti
           <Link href={`/projects/${projectId}`} aria-label="Back to project" aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault() }} className={buttonVariants({ variant: "secondary", size: "icon", className: pending ? "pointer-events-none opacity-50" : "" })}>
             <span aria-hidden="true" className="relative block size-5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/publish/undo-curve.svg" alt="" className="absolute left-[1.75px] top-[5.9px]" />
+              <img src="/publish/undo-curve.svg" alt="" className="absolute left-[1.75px] top-[5.9px] dark:invert" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/publish/undo-arrow.svg" alt="" className="absolute left-[1.75px] top-[2.9px]" />
+              <img src="/publish/undo-arrow.svg" alt="" className="absolute left-[1.75px] top-[2.9px] dark:invert" />
             </span>
           </Link>
-          <span className="text-xl font-medium">Proposal</span>
+          <span className="text-xl font-medium">Submit a Proposal</span>
         </div>
-        <Button type="submit" form="proposal-form" className="w-[119px]" disabled={pending || missingRequired}>{pending ? "Submitting..." : "Submit"}</Button>
+        <div className="flex flex-col items-end gap-1">
+          <Button type="submit" form="proposal-form" className="w-[119px]" disabled={pending || missingRequired} aria-describedby={submitHint ? "proposal-submit-hint" : undefined}>{pending ? "Submitting..." : "Submit"}</Button>
+          {submitHint ? <p id="proposal-submit-hint" className="max-w-48 text-right text-xs text-muted-foreground">{submitHint}</p> : null}
+        </div>
       </header>
 
       <form id="proposal-form" onSubmit={onSubmit} aria-busy={pending} className="mx-auto mt-12.75 w-full max-w-[809px] px-5">
-        <h1 className="text-center text-[26px] font-medium leading-[31px]">Submit a Proposal</h1>
-        <p className="mt-1.75 text-center text-xl font-medium wrap-break-word">{title}</p>
+        <h1 className="text-center text-[26px] font-medium leading-[31px]">Share your idea</h1>
+        <p className="mx-auto mt-2 max-w-lg text-center text-sm leading-5 text-muted-foreground wrap-break-word">Tell the project owner what you have in mind for <span className="font-medium text-foreground">{title}</span>.</p>
         {status && <p role="alert" className="mt-4 text-center text-sm text-destructive">{status}</p>}
         <div className="mt-8">
           <Label htmlFor="proposal-message">Message</Label>

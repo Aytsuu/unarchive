@@ -15,9 +15,9 @@ export function TopicScreen({ topic, user, searchControl, children, moderationHr
             <Link href="/home" aria-label="Back to home" className={buttonVariants({ variant: "secondary", size: "icon" })}>
               <span aria-hidden="true" className="relative block size-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/publish/undo-curve.svg" alt="" className="absolute left-[1.75px] top-[5.9px]" />
+                <img src="/publish/undo-curve.svg" alt="" className="absolute left-[1.75px] top-[5.9px] dark:invert" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/publish/undo-arrow.svg" alt="" className="absolute left-[1.75px] top-[2.9px]" />
+                <img src="/publish/undo-arrow.svg" alt="" className="absolute left-[1.75px] top-[2.9px] dark:invert" />
               </span>
             </Link>
             <h1 className="truncate text-xl font-medium">{topic}</h1>

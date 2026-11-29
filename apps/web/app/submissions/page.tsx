@@ -4,6 +4,7 @@ import { connection } from "next/server"
 import { redirect } from "next/navigation"
 import { ObjectId } from "mongodb"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongodb"
 
@@ -30,5 +31,5 @@ async function SubmissionsContent({ searchParams }: { searchParams: Promise<{ be
 }
 
 export default function SubmissionsPage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
-  return <Suspense fallback={<main className="p-8">Loading submissions...</main>}><SubmissionsContent searchParams={searchParams} /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading submissions" />}><SubmissionsContent searchParams={searchParams} /></Suspense>
 }

@@ -4,7 +4,9 @@ import { revalidateTag } from "next/cache"
 import { auth } from "@/lib/auth"
 import { requestOrigin as expectedOrigin } from "@/lib/legal/origin"
 import { db, mongoClient } from "@/lib/mongodb"
+import { getPublicCounts, getPublicProject } from "@/lib/projects/detail"
 import { PROJECT_LIST_TAG } from "@/lib/projects/listing"
+import { projectTag } from "@/lib/projects/project-detail-types"
 import { claimProjectAttempt } from "@/lib/projects/rate-limit"
 import { ProjectValidationError, parseProject } from "@/lib/projects/validation"
 import { InvalidProjectEditError, parseEditKey, parseEditPayload } from "@/lib/projects/version-edit.mjs"
@@ -15,8 +17,8 @@ const headers = { "Cache-Control": "no-store" }
 function failure(error: string, status: number, extra?: Record<string, string>) {
   return Response.json({ success: false, error }, { status, headers: { ...headers, ...extra } })
 }
-function invalidateListing() {
-  try { revalidateTag(PROJECT_LIST_TAG, { expire: 0 }) } catch { console.error("Project listing cache invalidation failed") }
+function invalidateListing(id: string) {
+  try { revalidateTag(PROJECT_LIST_TAG, { expire: 0 }); revalidateTag(projectTag(id), { expire: 0 }) } catch { console.error("Project listing cache invalidation failed") }
 }
 function validId(id: string) { return /^[a-f\d]{24}$/i.test(id) }
 async function readJson(request: Request): Promise<unknown> {
@@ -42,6 +44,24 @@ async function readJson(request: Request): Promise<unknown> {
   try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } catch { throw new InvalidProjectEditError("Invalid JSON project details.") }
 }
 
+// Public project content for the client cache. Identical for every visitor; per-user state is /metrics.
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params
+  if (!validId(id)) return failure("Project not found.", 404)
+  const rawVersion = new URL(request.url).searchParams.get("version")
+  if (rawVersion !== null && !/^[1-9]\d{0,8}$/.test(rawVersion)) return failure("Project not found.", 404)
+  const version = rawVersion === null ? undefined : Number(rawVersion)
+  try {
+    const project = await getPublicProject(id, version)
+    if (project.status === "missing") return failure("Project not found.", 404)
+    if (project.status === "withdrawn") return Response.json({ success: true, data: project }, { headers })
+    return Response.json({ success: true, data: { ...project, counts: await getPublicCounts(id) } }, { headers })
+  } catch {
+    console.error("Project details could not be retrieved")
+    return failure("Unable to load this project. Please try again.", 503)
+  }
+}
+
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params
   if (!validId(id)) return failure("Project not found.", 404)
@@ -62,7 +82,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     if (existing.currentVersion == null) await captureLegacyBaseline(mongoClient, db, projectId)
     const editDigest = createHash("sha256").update(JSON.stringify({ expectedVersion, project })).digest("hex")
     const result = await createProjectVersion(mongoClient, db, { projectId, ownerId: session.user.id, expectedVersion, project, demos: existing.demos ?? [], editKey, editDigest })
-    invalidateListing()
+    invalidateListing(id)
     return Response.json({ success: true, data: { id: projectId.toHexString(), version: result.version, replayed: result.replayed } }, { headers })
   } catch (error) {
     if (error instanceof ProjectNotFoundError) return failure("Project not found.", 404)
@@ -89,7 +109,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     const now = new Date()
     const result = await projects.updateOne({ _id: projectId, ownerId: session.user.id, withdrawnAt: { $exists: false } }, { $set: { withdrawnAt: now } })
     if (!result.matchedCount && !await projects.findOne({ _id: projectId, ownerId: session.user.id, withdrawnAt: { $exists: true } }, { projection: { _id: 1 }, maxTimeMS: 3000 })) return failure("Project not found.", 404)
-    invalidateListing()
+    invalidateListing(id)
     return Response.json({ success: true, data: { id: projectId.toHexString(), withdrawn: true } }, { headers })
   } catch {
     console.error("Project withdrawal failed")

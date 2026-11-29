@@ -83,7 +83,7 @@ test("R2 reset deduplicates referenced assets and leaves records intact on failu
       await db.collection("projectViews").insertOne({ marker: "new" })
     })
     assert.equal(await projects.countDocuments({ title: "New project" }), 1, "a project created during R2 cleanup is retained")
-    assert.equal(await db.collection("projectViews").countDocuments({ marker: "new" }), 1, "a view created during R2 cleanup is retained")
+    assert.equal(await db.collection("projectViews").countDocuments({ marker: "new" }), 1, "a read created during R2 cleanup is retained")
     await projects.deleteMany({})
     await db.collection("projectViews").deleteMany({})
 

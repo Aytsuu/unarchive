@@ -8,6 +8,18 @@ import type { Db, MongoClient } from "mongodb"
 
 const RESEND_INTERVAL_MS = 3 * 60 * 1000
 
+// Origins trusted outside production, by Better Auth (trustedOrigins below) and by the
+// app's own write-route origin check (apps/web/lib/legal/origin.ts). Loopback on any
+// port, plus ngrok tunnels. Production trusts only BETTER_AUTH_URL.
+export const DEV_TRUSTED_ORIGINS = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*", "https://*.ngrok-free.dev"] as const
+
+// DEV_TRUSTED_ORIGINS plus a comma-separated DEV_TRUSTED_ORIGINS env var for other
+// tunnels, for example "https://*.trycloudflare.com". Not used in production.
+export function devTrustedOrigins(env: Record<string, string | undefined> = process.env): string[] {
+  const extra = (env.DEV_TRUSTED_ORIGINS ?? "").split(",").map((value) => value.trim()).filter(Boolean)
+  return [...DEV_TRUSTED_ORIGINS, ...extra]
+}
+
 function workspaceRootName(): string {
   let dir = process.cwd()
   const base = path.basename(dir)
@@ -31,6 +43,7 @@ type AuthOptions = {
   baseURL: string
   google?: { clientId: string; clientSecret: string }
   sendVerificationOTP: (message: { email: string; otp: string; type: "email-verification" }) => Promise<void>
+  sendResetPassword?: (message: { email: string; url: string }) => Promise<void>
   onAuthenticatedEmail?: (db: Db, email: string, source: "signup" | "sign-in") => Promise<void>
 }
 
@@ -83,7 +96,7 @@ export function createAppAuth(options: AuthOptions) {
   const auth = betterAuth({
     secret: options.secret,
     baseURL: options.baseURL,
-    ...(process.env.NODE_ENV === "production" ? {} : { trustedOrigins: ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"] }),
+    ...(process.env.NODE_ENV === "production" ? {} : { trustedOrigins: devTrustedOrigins() }),
     // Provider and database errors may contain addresses, tokens or codes.
     logger: {
       level: "warn",
@@ -98,6 +111,9 @@ export function createAppAuth(options: AuthOptions) {
       requireEmailVerification: true,
       autoSignIn: false,
       minPasswordLength: 8,
+      ...(options.sendResetPassword ? { sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+        await options.sendResetPassword?.({ email: user.email, url })
+      } } : {}),
       async onExistingUserSignUp({ user }) {
         if (user.emailVerified) return
         // Use the HTTP handler so repeated signup attempts share the same

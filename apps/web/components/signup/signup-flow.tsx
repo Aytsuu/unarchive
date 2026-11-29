@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { BrandLogo } from "@/components/brand/brand-logo"
 import { AuthLegalNotice } from "@/components/legal/auth-legal-notice"
@@ -11,9 +12,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { authClient } from "@/lib/auth-client"
+import { resetIdentityQueries } from "@/components/home/use-home-session"
 
 export function SignupFlow() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [details, setDetails] = useState({ name: "", email: "", password: "", confirmPassword: "" })
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [pending, setPending] = useState(false)
@@ -25,6 +28,7 @@ export function SignupFlow() {
       setError("Your browser could not save verification details. Enable session storage and try again.")
       return
     }
+    resetIdentityQueries(queryClient)
     router.replace("/verify-email")
   }
 
@@ -56,6 +60,7 @@ export function SignupFlow() {
       }
       setDetails({ name: "", email: "", password: "", confirmPassword: "" })
       setAcceptedTerms(false)
+      resetIdentityQueries(queryClient)
       router.replace("/verify-email")
     } catch {
       setError("Unable to complete signup right now. Please try again.")

@@ -13,7 +13,7 @@ import { Item, ItemContent, ItemTitle, ItemDescription, ItemActions } from "@/co
 import { Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem } from "@/components/ui/menubar"
 import { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from "@/components/ui/navigation-menu"
 import { Sidebar, SidebarProvider, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar"
-import { Toaster, toast } from "@/components/ui/toast"
+import { toast } from "@/components/ui/toast"
 
 export const moreExamples = [
   { id: "combobox", title: "Combobox", description: "Search and select an option.", content: <Combobox items={["Apple", "Banana", "Pear"]}><ComboboxInput aria-label="Choose a fruit" placeholder="Choose a fruit" /><ComboboxContent><ComboboxEmpty>No fruit found.</ComboboxEmpty><ComboboxList>{(item: string) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}</ComboboxList></ComboboxContent></Combobox> },
@@ -27,5 +27,5 @@ export const moreExamples = [
   { id: "menubar", title: "Menubar", content: <Menubar><MenubarMenu><MenubarTrigger>File</MenubarTrigger><MenubarContent><MenubarItem>New file</MenubarItem><MenubarItem>Open</MenubarItem></MenubarContent></MenubarMenu><MenubarMenu><MenubarTrigger>Edit</MenubarTrigger><MenubarContent><MenubarItem>Undo</MenubarItem><MenubarItem>Redo</MenubarItem></MenubarContent></MenubarMenu></Menubar> },
   { id: "navigation-menu", title: "Navigation menu", content: <NavigationMenu><NavigationMenuList><NavigationMenuItem><NavigationMenuTrigger>Explore</NavigationMenuTrigger><NavigationMenuContent><NavigationMenuLink href="#navigation-menu">Components</NavigationMenuLink><NavigationMenuLink href="#navigation-menu">Patterns</NavigationMenuLink></NavigationMenuContent></NavigationMenuItem></NavigationMenuList></NavigationMenu> },
   { id: "sidebar", title: "Sidebar", description: "A contained navigation example.", content: <SidebarProvider className="min-h-0"><Sidebar collapsible="none" className="h-48 max-w-full overflow-hidden rounded-xl border"><SidebarHeader className="font-medium">Workspace</SidebarHeader><SidebarContent><SidebarMenu><SidebarMenuItem><SidebarMenuButton isActive>Overview</SidebarMenuButton></SidebarMenuItem><SidebarMenuItem><SidebarMenuButton>Projects</SidebarMenuButton></SidebarMenuItem><SidebarMenuItem><SidebarMenuButton>Settings</SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarContent></Sidebar></SidebarProvider> },
-  { id: "toast", title: "Toast", description: "Temporary feedback message.", content: <Toaster><Button variant="outline" onClick={() => toast.add({ title: "Changes saved", description: "Your preferences have been updated.", type: "success" })}>Show toast</Button></Toaster> },
+  { id: "toast", title: "Toast", description: "Temporary feedback message.", content: <Button variant="outline" onClick={() => toast.add({ title: "Changes saved", description: "Your preferences have been updated.", type: "success" })}>Show toast</Button> },
 ]

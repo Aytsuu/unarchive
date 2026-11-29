@@ -6,13 +6,13 @@ type SavedRow = {
   _id: ObjectId
   projectId: ObjectId
   createdAt: Date
-  project: { title: string; description?: string; topics?: string[]; ownerId: string }
+  project: { title: string; abstract?: string; topics?: string[]; ownerId: string }
 }
 
 export type SavedProjectListItem = {
   id: string
   title: string
-  description: string
+  abstract: string
   topics: string[]
   publisher: string
   savedAt: string
@@ -82,7 +82,7 @@ export async function listSavedProjects(db: Db, userId: string, cursor: string |
     { $unwind: "$project" },
     { $match: { "project.withdrawnAt": { $exists: false } } },
     { $limit: PAGE_SIZE + 1 },
-    { $project: { projectId: 1, createdAt: 1, "project.title": 1, "project.description": 1, "project.topics": 1, "project.ownerId": 1 } },
+    { $project: { projectId: 1, createdAt: 1, "project.title": 1, "project.abstract": 1, "project.topics": 1, "project.ownerId": 1 } },
   ], { maxTimeMS: 3000 }).toArray()
   const page = records.slice(0, PAGE_SIZE)
   const ownerIds = [...new Set(page.map((record) => record.project.ownerId).filter(Boolean))]
@@ -95,7 +95,7 @@ export async function listSavedProjects(db: Db, userId: string, cursor: string |
     projects: page.map((record) => ({
       id: record.projectId.toHexString(),
       title: record.project.title,
-      description: record.project.description?.trim() || "",
+      abstract: record.project.abstract?.trim() || "",
       topics: record.project.topics ?? [],
       publisher: names.get(record.project.ownerId) || "Publisher",
       savedAt: record.createdAt.toISOString(),

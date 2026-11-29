@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { landingAccountLinks, landingExploreHref, landingGetStartedHref, landingPublishHref, landingTopicTiles } from "@/lib/landing/links"
 import { cn } from "@/lib/utils"
 
-export type LandingPreviewProject = { id: string; title: string; description: string }
+export type LandingPreviewProject = { id: string; title: string; abstract: string }
 
 const audiences = [
   { title: "Students", icon: StudentIcon, description: "Discover work from other universities and find a stronger starting point for your next project." },
@@ -33,9 +33,9 @@ const impact = [
 ] as const
 
 const samplePreviews: LandingPreviewProject[] = [
-  { id: "", title: "Campus Resource Navigator", description: "A searchable guide to student resources." },
-  { id: "", title: "Community Flood Readiness", description: "Mapping information for local preparedness." },
-  { id: "", title: "Accessible Campus Routes", description: "A more inclusive way to navigate campus." },
+  { id: "", title: "Campus Resource Navigator", abstract: "A searchable guide to student resources." },
+  { id: "", title: "Community Flood Readiness", abstract: "Mapping information for local preparedness." },
+  { id: "", title: "Accessible Campus Routes", abstract: "A more inclusive way to navigate campus." },
 ]
 
 function MockPreview({ title }: { title: string }) {
@@ -86,6 +86,7 @@ export function LandingAccountNav({ signedIn }: { signedIn: boolean }) {
           className={cn(
             buttonVariants({ variant: link.label === "Log in" ? "ghost" : "default" }),
             "transition-[min-width,border-color,background-color] duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none group-data-[compact=true]/header:h-9 group-data-[compact=true]/header:min-w-26",
+            link.label === "Home" && "min-w-26",
             link.label === "Log in" && "group-data-[compact=true]/header:border-border group-data-[compact=true]/header:bg-background/80",
           )}
         >
@@ -108,7 +109,7 @@ export function LandingPreviewCards({ projects }: { projects: LandingPreviewProj
             <Link href={href} className="flex h-full flex-col gap-3 rounded-[18px] border border-border p-5.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <p className="text-[11px] font-medium text-primary">RESEARCH PROJECT</p>
               <p className="text-xl font-semibold leading-tight">{project.title}</p>
-              <p className="text-[13px] text-muted-foreground">{project.description}</p>
+              <p className="text-[13px] text-muted-foreground">{project.abstract}</p>
               <p className="mt-auto text-[13px] font-medium text-primary">View project →</p>
             </Link>
           </li>
@@ -191,7 +192,7 @@ export function LandingPage({ account, previews, getStarted }: { account: ReactN
           <ul className="mt-6 grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-4">
             {landingTopicTiles().map((tile) => (
               <li key={tile.name}>
-                <Link href={tile.href} className={cn("flex min-h-18.5 items-center gap-3 rounded-[18px] px-5 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", topicStyles[tile.name]?.color ?? "bg-muted")}>
+                <Link href={tile.href} className={cn("flex min-h-18.5 items-center gap-3 rounded-[18px] px-5 text-left text-sm font-medium text-[#161616] outline-none focus-visible:ring-2 focus-visible:ring-ring", topicStyles[tile.name]?.color ?? "bg-muted text-foreground")}>
                   <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center"><TopicIcon topic={tile.name} size={24} /></span>
                   <span>{tile.name}</span>
                 </Link>

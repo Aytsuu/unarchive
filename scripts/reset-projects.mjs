@@ -88,7 +88,7 @@ async function main() {
     process.exitCode = 1
     return
   }
-  console.log(`This permanently deletes all projects, submissions, versions, views, stars, and saves in local database "${database}".`)
+  console.log(`This permanently deletes all projects, submissions, versions, reads, stars, and saves in local database "${database}".`)
   console.log(`Collections: ${collections.join(", ")}`)
   console.log(`Demo images referenced by these projects or their versions will also be permanently deleted from R2 bucket "${process.env.R2_BUCKET_NAME || "not configured"}".`)
   console.log("Stop the app before continuing, but leave MongoDB running.")

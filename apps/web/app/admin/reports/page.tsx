@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { connection } from "next/server"
 import { notFound, redirect } from "next/navigation"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { AdminReports } from "@/components/legal/admin-reports"
 import { isLegalAdmin } from "@/lib/legal/admin"
 import { auth } from "@/lib/auth"
@@ -15,5 +16,5 @@ async function AdminReportsContent() {
 }
 
 export default function AdminReportsPage() {
-  return <Suspense fallback={<main className="min-h-dvh bg-background" />}><AdminReportsContent /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading reports" />}><AdminReportsContent /></Suspense>
 }

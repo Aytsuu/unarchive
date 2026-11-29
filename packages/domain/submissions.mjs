@@ -1,6 +1,8 @@
 import { ObjectId } from "mongodb"
+import { institutionFields } from "./institutions.mjs"
 
 export const SUBMISSIONS_COLLECTION = "projectSubmissions"
+export const PENDING_SUBMISSION_LIMIT = 100
 
 const DEMO_SUBMISSIONS = [
   {
@@ -8,7 +10,6 @@ const DEMO_SUBMISSIONS = [
     snapshot: {
       projectType: "thesis",
       title: "Coastal Mangrove Recovery After Aquaculture Retreat",
-      description: "Tracks how retired ponds return to mangrove cover and which restoration practices hold through the first storm season.",
       abstract: "Retired aquaculture ponds along the coast were surveyed for seedling survival, soil salinity, and storm damage. The study compares assisted planting with sites left to regenerate on their own.",
       institution: "University of the Philippines Visayas",
       topics: ["Environment & Sustainability", "Agriculture & Food"],
@@ -23,7 +24,6 @@ const DEMO_SUBMISSIONS = [
     snapshot: {
       projectType: "thesis",
       title: "Shared Water Sensors for Informal Settlements",
-      description: "A low-cost sensor network that lets neighbors check turbidity and chlorine before they draw household water.",
       abstract: "The prototype places shared sensors at communal taps and publishes a simple status that residents can read without an account. Field notes cover installation, calibration, and who maintains the devices.",
       institution: "Mapúa University",
       topics: ["Smart Cities & IoT", "Health & Medicine"],
@@ -38,7 +38,6 @@ const DEMO_SUBMISSIONS = [
     snapshot: {
       projectType: "thesis",
       title: "Neighborhood Oral Histories After Displacement",
-      description: "Recorded interviews with families who rebuilt neighborhood routines after a forced relocation.",
       abstract: "The archive gathers consenting oral histories, maps the places people still name, and describes how a community keeps records when the original streets are gone.",
       institution: "University of the Philippines Diliman",
       topics: ["Education & Learning", "Public Safety & Governance"],
@@ -69,8 +68,11 @@ export function toQueueItem(record, ownerName) {
   return {
     id: record._id.toString(),
     title: record.snapshot.title,
-    description: record.snapshot.description || "",
+    abstract: record.snapshot.abstract || "",
     institution: record.snapshot.institution || "",
+    campus: record.snapshot.campus || "",
+    campusCustom: record.snapshot.campusCustom === true,
+    topics: Array.isArray(record.snapshot.topics) ? record.snapshot.topics : [],
     ownerName: ownerName?.trim() || "Member",
     submittedAt: record.submittedAt.toISOString(),
     status: "pending",
@@ -86,14 +88,28 @@ async function ownerNames(db, ownerIds) {
   return new Map(users.map((user) => [String(user._id), user.name]))
 }
 
-export async function listPendingSubmissions(db) {
-  const records = await db.collection(SUBMISSIONS_COLLECTION)
+async function oldestPendingSubmissions(db) {
+  return db.collection(SUBMISSIONS_COLLECTION)
     .find(pendingSubmissionFilter(), { maxTimeMS: 3000 })
     .sort({ submittedAt: 1, _id: 1 })
-    .limit(100)
+    .limit(PENDING_SUBMISSION_LIMIT)
     .toArray()
-  const names = await ownerNames(db, [...new Set(records.map((record) => record.ownerId).filter(Boolean))])
+}
+
+async function namesForRecords(db, records) {
+  return ownerNames(db, [...new Set(records.map((record) => record.ownerId).filter(Boolean))])
+}
+
+export async function listPendingSubmissions(db) {
+  const records = await oldestPendingSubmissions(db)
+  const names = await namesForRecords(db, records)
   return records.map((record) => toQueueItem(record, names.get(record.ownerId)))
+}
+
+export async function listPendingReviewDetails(db) {
+  const records = await oldestPendingSubmissions(db)
+  const names = await namesForRecords(db, records)
+  return records.map((record) => reviewDetails(record, names.get(record.ownerId)))
 }
 
 function submissionObjectId(id) {
@@ -105,8 +121,10 @@ function reviewDetails(record, ownerName) {
   return {
     id: record._id.toString(),
     title: record.snapshot.title,
-    description: record.snapshot.description || "",
     institution: record.snapshot.institution || "",
+    institutionId: typeof record.snapshot.institutionId === "string" ? record.snapshot.institutionId : "",
+    campus: record.snapshot.campus || "",
+    campusCustom: record.snapshot.campusCustom === true,
     ownerName: ownerName?.trim() || "Member",
     submittedAt: record.submittedAt instanceof Date ? record.submittedAt.toISOString() : "",
     status: record.status,
@@ -153,9 +171,9 @@ export function pendingSubmissionDocument(input) {
     snapshot: {
       projectType: project.projectType || "thesis",
       title: project.title,
-      description: project.description || "",
       abstract: project.abstract || "",
       institution: project.institution || "",
+      ...institutionFields(project),
       topics: list(project.topics),
       contributors: list(project.contributors),
       links: list(project.links),
@@ -169,9 +187,40 @@ export function pendingSubmissionDocument(input) {
   }
 }
 
-export async function insertPendingSubmission(db, input) {
+export const PUBLISH_WEBHOOK_COLLECTION = "publishWebhookDeliveries"
+export const PUBLISH_WEBHOOK_EVENT_TYPE = "submission.created"
+
+export function publishWebhookDelivery(submissionId, occurredAt) {
+  const id = submissionId?.toString?.()
+  if (!id) throw new Error("A webhook needs a submission.")
+  if (!(occurredAt instanceof Date) || Number.isNaN(occurredAt.getTime())) throw new Error("A webhook needs a time.")
+  return {
+    eventId: id,
+    type: PUBLISH_WEBHOOK_EVENT_TYPE,
+    submissionId: id,
+    state: "pending",
+    attempts: 0,
+    nextAttemptAt: occurredAt,
+    occurredAt,
+  }
+}
+
+export async function insertPendingSubmission(db, input, client) {
   const document = pendingSubmissionDocument(input)
-  await db.collection(SUBMISSIONS_COLLECTION).insertOne(document)
+  if (!client) {
+    await db.collection(SUBMISSIONS_COLLECTION).insertOne(document)
+    return document
+  }
+  await db.collection(PUBLISH_WEBHOOK_COLLECTION).createIndex({ eventId: 1 }, { unique: true, name: "publish_webhook_event_id" })
+  const session = client.startSession()
+  try {
+    await session.withTransaction(async () => {
+      await db.collection(SUBMISSIONS_COLLECTION).insertOne(document, { session })
+      await db.collection(PUBLISH_WEBHOOK_COLLECTION).insertOne(publishWebhookDelivery(document._id, document.submittedAt), { session })
+    })
+  } finally {
+    await session.endSession()
+  }
   return document
 }
 
@@ -190,7 +239,6 @@ export function publishedProjectFromSubmission(record, publishedAt) {
     ownerId: record.ownerId,
     projectType: typeof snapshot.projectType === "string" && snapshot.projectType.trim() ? snapshot.projectType : "thesis",
     title: snapshot.title,
-    description: typeof snapshot.description === "string" ? snapshot.description : "",
     contributors: textList(snapshot.contributors),
     links: textList(snapshot.links),
     demos: textList(snapshot.demos),
@@ -199,7 +247,7 @@ export function publishedProjectFromSubmission(record, publishedAt) {
     currentVersion: 1,
   }
   if (typeof snapshot.abstract === "string" && snapshot.abstract) project.abstract = snapshot.abstract
-  if (typeof snapshot.institution === "string" && snapshot.institution) project.institution = snapshot.institution
+  if (typeof snapshot.institution === "string" && snapshot.institution) Object.assign(project, { institution: snapshot.institution }, institutionFields(snapshot))
   if (typeof snapshot.dateStarted === "string" && snapshot.dateStarted) project.dateStarted = snapshot.dateStarted
   if (typeof snapshot.dateEnded === "string" && snapshot.dateEnded) project.dateEnded = snapshot.dateEnded
   const topics = textList(snapshot.topics)
@@ -211,7 +259,7 @@ export function publishedProjectFromSubmission(record, publishedAt) {
 
 export function publishedVersionFromProject(project, publishedAt) {
   const snapshot = { title: project.title, demos: [...project.demos], createdAt: publishedAt }
-  for (const key of ["description", "abstract", "institution", "dateStarted", "dateEnded", "projectType", "topics", "referenceProjectIds", "contributors", "links"]) {
+  for (const key of ["abstract", "institution", "institutionId", "campusId", "campus", "campusCustom", "dateStarted", "dateEnded", "projectType", "topics", "referenceProjectIds", "contributors", "links"]) {
     if (project[key] === undefined) continue
     snapshot[key] = Array.isArray(project[key]) ? [...project[key]] : project[key]
   }
@@ -326,9 +374,11 @@ export async function decideSubmission(db, input, client) {
   } finally { await session.endSession() }
 }
 
-export async function resubmitSubmission(client, db, input) {
+export async function resubmitSubmission(client, db, input, options = {}) {
   const previousId = submissionObjectId(input?.previousId)
   if (!previousId || !(input?.id instanceof ObjectId) || typeof input.ownerId !== "string" || !input.ownerId.trim() || typeof input.idempotencyDigest !== "string" || !input.idempotencyDigest) return { ok: false, error: "not_found" }
+  const notify = options?.notify === true
+  if (notify) await db.collection(PUBLISH_WEBHOOK_COLLECTION).createIndex({ eventId: 1 }, { unique: true, name: "publish_webhook_event_id" })
   const session = client.startSession()
   try {
     return await session.withTransaction(async () => {
@@ -345,6 +395,7 @@ export async function resubmitSubmission(client, db, input) {
       const result = await submissions.updateOne({ _id: previousId, ownerId: input.ownerId, status: "changes_requested", resubmittedAs: { $exists: false } }, { $set: { resubmittedAt: input.submittedAt, resubmittedAs: input.id } }, { session })
       if (result.matchedCount !== 1) return { ok: false, error: "conflict" }
       await submissions.insertOne(document, { session })
+      if (notify) await db.collection(PUBLISH_WEBHOOK_COLLECTION).insertOne(publishWebhookDelivery(document._id, document.submittedAt), { session })
       return { ok: true, id: String(input.id), replayed: false }
     })
   } finally { await session.endSession() }

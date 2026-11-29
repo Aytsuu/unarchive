@@ -32,9 +32,12 @@ export type VersionableProject = Partial<ProjectInput> & {
 }
 export type ProjectSnapshot = {
   title: string
-  description?: string
   abstract?: string
   institution?: string
+  institutionId?: string
+  campusId?: string | null
+  campus?: string
+  campusCustom?: true
   dateStarted?: string
   dateEnded?: string
   projectType?: string
@@ -56,9 +59,10 @@ export type ProjectVersion = {
   editDigest?: string
 }
 
-const publicFields = ["title", "description", "abstract", "institution", "dateStarted", "dateEnded", "projectType", "topics", "referenceProjectIds", "contributors", "links", "demos", "createdAt"] as const
-const mutableFields = ["title", "description", "abstract", "institution", "dateStarted", "dateEnded", "projectType", "topics", "referenceProjectIds", "contributors", "links", "demos"] as const
-const optionalFields = ["abstract", "dateStarted", "dateEnded", "topics", "referenceProjectIds"] as const
+const publicFields = ["title", "abstract", "institution", "institutionId", "campusId", "campus", "campusCustom", "dateStarted", "dateEnded", "projectType", "topics", "referenceProjectIds", "contributors", "links", "demos", "createdAt"] as const
+const mutableFields = ["title", "abstract", "institution", "institutionId", "campusId", "campus", "campusCustom", "dateStarted", "dateEnded", "projectType", "topics", "referenceProjectIds", "contributors", "links", "demos"] as const
+// Institution references are cleared when an edit drops them (e.g. switching to a free-text institution).
+const optionalFields = ["abstract", "institutionId", "campusId", "campus", "campusCustom", "dateStarted", "dateEnded", "topics", "referenceProjectIds"] as const
 const indexPromises = new WeakMap<Db, Promise<void>>()
 const transactionOptions = { readConcern: { level: "snapshot" as const }, writeConcern: { w: "majority" as const } }
 

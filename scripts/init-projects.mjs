@@ -4,7 +4,8 @@ import { pathToFileURL } from "node:url"
 import { validateLocalTarget } from "./reset-auth.mjs"
 import { PROJECT_TOPICS } from "../apps/web/lib/project-topics.mjs"
 
-const projectValidator = {
+// Exported so a local dev database created before a schema change can be updated with collMod.
+export const projectValidator = {
   $jsonSchema: {
     bsonType: "object",
     required: ["ownerId", "title", "createdAt", "updatedAt"],
@@ -21,6 +22,12 @@ const projectValidator = {
       links: { bsonType: "array", items: { bsonType: "string" } },
       demos: { bsonType: "array", items: { bsonType: "string" }, description: "References to demo assets" },
       institution: { bsonType: "string" },
+      // Directory reference (apps/web/public/data/philippine-institutions.json). `institution` keeps the
+      // display name; a campus the directory does not list is campusId null + campus + campusCustom.
+      institutionId: { bsonType: "string", pattern: "^ched-[A-Za-z0-9_-]{1,80}$" },
+      campusId: { bsonType: ["string", "null"] },
+      campus: { bsonType: "string", minLength: 1, maxLength: 120 },
+      campusCustom: { bsonType: "bool" },
       dateStarted: { bsonType: "string", pattern: "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$" },
       dateEnded: { bsonType: "string", pattern: "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$" },
       contributors: { bsonType: "array", items: { bsonType: "string" } },
@@ -49,6 +56,8 @@ export async function initializeProjectsCollection(db) {
   await projects.createIndex({ ownerId: 1, createdAt: -1 })
   await projects.createIndex({ createdAt: -1 })
   await projects.createIndex({ referenceProjectIds: 1 })
+  // Advanced filter by institution.
+  await projects.createIndex({ institutionId: 1, createdAt: -1 })
   return created
 }
 

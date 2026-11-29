@@ -33,7 +33,7 @@ export function LandingHeader({ account }: { account: ReactNode }) {
             "transition-[max-width,width,height,margin,padding,border-radius,border-color,box-shadow,background-color,backdrop-filter,-webkit-backdrop-filter]",
             morph,
             compact
-              ? "mt-3 h-15 w-[calc(100%-1.5rem)] max-w-125 rounded-[100px] border-white/50 bg-background/90 pt-0 pr-4 pl-5.75 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur-xl backdrop-saturate-150 supports-backdrop-filter:bg-background/65 [@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
+              ? "mt-3 h-15 w-[calc(100%-1.5rem)] max-w-125 rounded-[100px] border-border bg-background/90 pt-0 pr-4 pl-5.75 shadow-md backdrop-blur-xl backdrop-saturate-150 supports-backdrop-filter:bg-background/65 [@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
               : "mt-0 h-18 w-full max-w-full rounded-none border-transparent bg-transparent px-5 pt-9 shadow-none backdrop-blur-none sm:px-10 lg:pr-8.5 lg:pl-11.5",
           )}
         >

@@ -2,11 +2,14 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
+import { resetIdentityQueries } from "@/components/home/use-home-session"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 
 export function SignOutButton() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
 
@@ -19,6 +22,7 @@ export function SignOutButton() {
         setError(true)
         return
       }
+      resetIdentityQueries(queryClient, { user: null })
       router.replace("/login")
       router.refresh()
     } catch {

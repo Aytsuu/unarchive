@@ -1,4 +1,4 @@
-export type ManuscriptField = "title" | "description" | "abstract" | "authors" | "institution" | "year"
+export type ManuscriptField = "title" | "abstract" | "authors" | "institution" | "year"
 export type SourceLocation = { pageNumber: number; x: number; y: number; width: number; height: number }
 export type TextRun = { text: string; x: number; y: number; width: number; height: number; fontSize: number; fontName?: string }
 export type ManuscriptPage = { pageNumber: number; width: number; height: number; runs: TextRun[] }
@@ -9,7 +9,6 @@ export const manuscriptRules = {
   labels: {
     authors: /^(?:presented by|prepared by|submitted by|researchers?|proponents?|authors?|by)\s*[:\-]?\s*(.*)$/i,
     abstract: /^(?:abstract|executive summary|buod)(?:\s*[:\-]\s*(.*))?\s*$/i,
-    description: /^(?:short description|project description)\s*[:\-]\s*(.+)$/i,
   },
   boundary: /^(?:keywords?|key words|chapter\s+[\divxlc]+|introduction|table of contents|references|bibliography|acknowledg(?:e)?ments?|approval sheet|appendix|advis(?:e|o)r|panel|approved by|certification)\b/i,
   institution: /\b(?:university|college|institute|polytechnic|school)\b/i,
@@ -130,7 +129,7 @@ function rank(candidates: ManuscriptCandidate[]): ManuscriptCandidate[] {
 }
 
 export function parseManuscript(pages: ManuscriptPage[]): ManuscriptCandidates {
-  const found: ManuscriptCandidates = { title: [], description: [], abstract: [], authors: [], institution: [], year: [] }
+  const found: ManuscriptCandidates = { title: [], abstract: [], authors: [], institution: [], year: [] }
   const orderedPages = pages.slice().sort((a, b) => a.pageNumber - b.pageNumber)
   const pageLines = orderedPages.map(reconstruct)
   for (const [pageIndex, page] of orderedPages.entries()) {
@@ -154,8 +153,6 @@ export function parseManuscript(pages: ManuscriptPage[]): ManuscriptCandidates {
         const value = [authors[1], ...content.map((part) => part.text)].filter(Boolean).join("\n")
         if (value) found.authors.push(candidate("authors", value, page.pageNumber <= 10 ? 70 : 35, authors[1] ? [line, ...content] : content))
       }
-      const description = line.text.match(manuscriptRules.labels.description)
-      if (description) found.description.push(candidate("description", description[1], 70, [line]))
       if (institutionEligible(line) && !excluded) found.institution.push(candidate("institution", line.text, (page.pageNumber === 1 ? 75 : page.pageNumber <= 10 ? 50 : 30) + (/\buniversity\b/i.test(line.text) ? 10 : 0), [line]))
       found.year.push(...yearCandidates(line, excluded))
       if (grouped.has(i) || !titleEligible(line)) continue
@@ -174,5 +171,5 @@ export function parseManuscript(pages: ManuscriptPage[]): ManuscriptCandidates {
       if (score >= 10) found.title.push(candidate("title", value, score, group))
     }
   }
-  return { title: rank(found.title), description: rank(found.description), abstract: rank(found.abstract), authors: rank(found.authors), institution: rank(found.institution), year: rank(found.year) }
+  return { title: rank(found.title), abstract: rank(found.abstract), authors: rank(found.authors), institution: rank(found.institution), year: rank(found.year) }
 }

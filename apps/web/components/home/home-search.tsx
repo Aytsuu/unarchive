@@ -35,7 +35,7 @@ export function HomeSearch({ search, projects, className }: { search: string; pr
         <DialogTrigger render={<TooltipTrigger render={<Button type="button" variant="outline" size="icon" className={className} aria-label="Search projects" />} />}>
           <span className="flex size-4 items-center justify-center" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/icons/search.svg" alt="" className="h-4 w-auto -scale-x-100" />
+            <img src="/assets/icons/search.svg" alt="" className="h-4 w-auto -scale-x-100 dark:invert" />
           </span>
         </DialogTrigger>
         <TooltipContent side="bottom">Search</TooltipContent>

@@ -51,7 +51,7 @@ export function AdvancedFilters({ value, onChange }: { value: TopicFilters; onCh
     }}>
       <PopoverTrigger render={<Button type="button" variant="ghost" className="h-8 gap-2 rounded-full px-3 font-medium" />}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/assets/icons/filter.svg" alt="" width={16} height={16} className="size-4" />
+        <img src="/assets/icons/filter.svg" alt="" width={16} height={16} className="size-4 dark:invert" />
         Advanced filters
       </PopoverTrigger>
       <PopoverContent ref={panel} align="end" side="bottom" className="z-50 w-[20.3125rem] gap-4 overflow-visible rounded-[20px] border p-5 shadow-2xl">

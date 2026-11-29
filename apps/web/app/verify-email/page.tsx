@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { BrandLogo } from "@/components/brand/brand-logo"
@@ -10,6 +11,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { authClient } from "@/lib/auth-client"
+import { resetIdentityQueries } from "@/components/home/use-home-session"
 
 function subscribeToEmail(onChange: () => void) {
   window.addEventListener("verification-deadline-change", onChange)
@@ -42,6 +44,7 @@ function getServerDeadline() {
 
 export default function VerifyEmailPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const email = useSyncExternalStore(subscribeToEmail, getVerificationEmail, getServerEmail)
   const [otp, setOtp] = useState("")
   const [pending, setPending] = useState(false)
@@ -102,6 +105,7 @@ export default function VerifyEmailPage() {
       sessionStorage.removeItem(`verification-resend-version:${email.toLowerCase()}`)
       sessionStorage.removeItem("verification-email")
     } catch { /* Storage may be unavailable. */ }
+    resetIdentityQueries(queryClient)
     router.replace("/get-to-know")
     router.refresh()
   }
