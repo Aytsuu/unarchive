@@ -17,3 +17,13 @@ test("production release builds remotely with Vercel project secrets", async () 
   assert.match(workflow, /vercel deploy --prod --yes/)
   assert.doesNotMatch(workflow, /vercel (?:build|pull)\b|--prebuilt/)
 })
+
+test("both Vercel apps install the complete root workspace for builds", async () => {
+  const root = await readJson("../package.json")
+  assert.ok(root.devDependencies["@tailwindcss/turbopack"])
+  assert.ok(root.dependencies["@aws-sdk/client-s3"])
+  for (const app of ["web", "moderator"]) {
+    const config = await readJson(`../apps/${app}/vercel.json`)
+    assert.equal(config.installCommand, "cd ../.. && npm ci --include=dev", `${app} must install root runtime and build dependencies`)
+  }
+})

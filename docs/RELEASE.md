@@ -14,7 +14,7 @@ feature branch → PR to main (CI must pass) → merge → git tag v0.1.0 origin
 | `.github/workflows/ci.yml` | `pull_request` to `main` (and `workflow_call`): lint, typecheck (web + moderator), unit tests, integration tests on a MongoDB 8 replica set, production builds of both apps. |
 | `.github/workflows/release.yml` | Tag `v*.*.*`: checks the tag is on `main` (`git merge-base --is-ancestor`), calls `ci.yml`, deploys each app with `vercel deploy --prod --yes`, building remotely with the project's production environment after approval of the GitHub `production` environment, then `gh release create --generate-notes`. |
 | `.github/scripts/start-mongo.sh` | Starts `mongo:8.0` as a single-node replica set `rs0` for CI. |
-| `apps/web/vercel.json`, `apps/moderator/vercel.json` | `git.deploymentEnabled: false`, so Vercel never deploys on a push even if Git is connected later. Deploys only come from the release workflow. |
+| `apps/web/vercel.json`, `apps/moderator/vercel.json` | Install the complete workspace from the repository root, including build dependencies. `git.deploymentEnabled: false` disables Git-triggered deployments. |
 | `apps/web/proxy.ts`, `apps/web/lib/early-access.ts` | Early-access gate (below). |
 
 Local equivalents: `npm run lint`, `npm run typecheck`, `npm run test:unit`, and
@@ -127,7 +127,7 @@ Done (see the table above). For reference, the intended settings, **without conn
 | Root Directory | `apps/web` | `apps/moderator` |
 | Include files outside the root directory | **On** (needed for `packages/*`) | **On** |
 | Node.js version | 22.x | 22.x |
-| Build / Install command | default (`next build`, `npm install` at the workspace root) | default |
+| Build / Install command | `next build` / `cd ../.. && npm ci --include=dev` (from `vercel.json`) | same |
 
 Then enable **Analytics** and **Speed Insights** on both projects, and add domains (for example
 `unarchive.<domain>` and `moderation.<domain>`, or the default `*.vercel.app` names to start).
