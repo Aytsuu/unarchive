@@ -70,7 +70,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Run the same workspace-root install configured for both Vercel apps.
+      - name: Install as Vercel does
+        working-directory: apps/web
+        run: node -e "require('child_process').execSync(require('./vercel.json').installCommand, {stdio: 'inherit'})"
       - name: Start MongoDB replica set
         run: ./.github/scripts/start-mongo.sh
       - run: npm run build -w @unarchive/web
