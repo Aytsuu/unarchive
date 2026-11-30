@@ -1,0 +1,25 @@
+{
+  "fields": {
+    "name": "Alex Rivera",
+    "email": "alex@example.com",
+    "password": "ExampleDev123!",
+    "confirm password": "ExampleDev123!",
+    "project title": "Campus Resource Hub",
+    "short description": "A capstone project that helps students discover and share campus resources.",
+    "abstract": "Campus Resource Hub brings student resources together in one searchable platform, making useful information easier to discover and share.",
+    "topics": ["AI & Data Science", "Education & Learning"],
+    "link": ["https://example.com/project", "https://github.com/example/capstone"],
+    "institution": "Example University",
+    "date started": "2023-08",
+    "date ended": "2024-05",
+    "contributor": ["Rivera, A.", "Santos, S."],
+    "publish-rights": true,
+    "publish-accuracy": true,
+    "signup-terms": true,
+    "I accept Unarchive's Terms & Conditions.": true,
+    "I accept Unarchive's Terms & Conditions and Privacy Policy.": true,
+    "I confirm that I have the necessary rights and permissions to publish this project and its materials.": true,
+    "I confirm that the information is accurate and that I am authorized to publicly share the contributor details provided.": true
+  },
+  "images": ["example.png"]
+}

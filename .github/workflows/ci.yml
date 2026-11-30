@@ -1,0 +1,96 @@
+name: CI
+
+# Runs on every pull request to main, and is reused by release.yml on the tagged commit.
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Placeholder, non-secret values so the apps build and the tests can start.
+  BETTER_AUTH_SECRET: ci-only-placeholder-secret-0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3000
+  MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true
+  PROJECT_VERSIONS_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true
+  MONGODB_DB_NAME: unarchive_ci
+  MONGO_ENABLE_TRANSACTIONS: "true"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The stop/restart script tests skip themselves outside Windows.
+      - run: npm run test:unit
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start MongoDB replica set
+        run: ./.github/scripts/start-mongo.sh
+      - run: npm run build -w @unarchive/web
+      - run: npm run build -w @unarchive/moderator
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The tests start the production build; keep the early-access gate out of their way.
+      EARLY_ACCESS_MODE: "off"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start MongoDB replica set
+        run: ./.github/scripts/start-mongo.sh
+      # auth-next.integration.mjs runs `next start` against this build.
+      - run: npm run build -w @unarchive/web
+      - run: npm run test:integration
