@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every pull request to main, and is reused by release.yml on the tagged commit.
+# Documentation-only pull requests skip the expensive jobs; releases run the full suite.
 on:
   pull_request:
     branches: [main]
@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -24,7 +25,30 @@ env:
   MONGO_ENABLE_TRANSACTIONS: "true"
 
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_ci: ${{ steps.classify.outputs.run_ci }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        id: classify
+        with:
+          script: |
+            const { requiresCI } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/ci-changes.mjs`)
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            })
+            core.setOutput('run_ci', String(requiresCI(files)))
+
   lint:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.run_ci != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,6 +61,8 @@ jobs:
       - run: npm run lint
 
   typecheck:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.run_ci != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,6 +75,8 @@ jobs:
       - run: npm run typecheck
 
   unit:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.run_ci != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,6 +90,8 @@ jobs:
       - run: npm run test:unit
 
   build:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.run_ci != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -81,6 +111,8 @@ jobs:
       - run: npm run build -w @unarchive/moderator
 
   integration:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.run_ci != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

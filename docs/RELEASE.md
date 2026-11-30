@@ -1,6 +1,6 @@
 # Releasing Unarchive
 
-Pull requests to `main` run CI. Pushing a `vX.Y.Z` tag on a commit that is on `main` re-runs CI,
+Pull requests to `main` run a lightweight change detector. When every changed file is Markdown, the five CI jobs are skipped; mixed or non-Markdown changes run the full suite. A failed detector also runs the full suite. Pushing a `vX.Y.Z` tag on a commit that is on `main` re-runs CI,
 waits for approval of the `production` environment, deploys **web** and **moderator** to Vercel
 production, and creates a GitHub release.
 
@@ -11,7 +11,7 @@ feature branch → PR to main (CI must pass) → merge → git tag v0.1.0 origin
 
 | File | What it does |
 |---|---|
-| `.github/workflows/ci.yml` | `pull_request` to `main` (and `workflow_call`): lint, typecheck (web + moderator), unit tests, integration tests on a MongoDB 8 replica set, production builds of both apps. |
+| `.github/workflows/ci.yml` | `pull_request` to `main`: detect Markdown-only changes and skip the expensive jobs for those PRs. Otherwise (and on `workflow_call`), run lint, typecheck (web + moderator), unit tests, integration tests on a MongoDB 8 replica set, and production builds of both apps. |
 | `.github/workflows/release.yml` | Tag `v*.*.*`: checks the tag is on `main` (`git merge-base --is-ancestor`), calls `ci.yml`, deploys each app with `vercel deploy --prod --yes`, building remotely with the project's production environment after approval of the GitHub `production` environment, then `gh release create --generate-notes`. |
 | `.github/scripts/start-mongo.sh` | Starts `mongo:8.0` as a single-node replica set `rs0` for CI. |
 | `apps/web/vercel.json`, `apps/moderator/vercel.json` | Install the complete workspace from the repository root, including build dependencies. `git.deploymentEnabled: false` disables Git-triggered deployments. |
