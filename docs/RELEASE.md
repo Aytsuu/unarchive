@@ -12,7 +12,7 @@ feature branch → PR to main (CI must pass) → merge → git tag v0.1.0 origin
 | File | What it does |
 |---|---|
 | `.github/workflows/ci.yml` | `pull_request` to `main` (and `workflow_call`): lint, typecheck (web + moderator), unit tests, integration tests on a MongoDB 8 replica set, production builds of both apps. |
-| `.github/workflows/release.yml` | Tag `v*.*.*`: checks the tag is on `main` (`git merge-base --is-ancestor`), calls `ci.yml`, deploys each app with `vercel pull` / `vercel build --prod` / `vercel deploy --prebuilt --prod` in the `production` environment, then `gh release create --generate-notes`. |
+| `.github/workflows/release.yml` | Tag `v*.*.*`: checks the tag is on `main` (`git merge-base --is-ancestor`), calls `ci.yml`, deploys each app with `vercel deploy --prod --yes`, building remotely with the project's production environment after approval of the GitHub `production` environment, then `gh release create --generate-notes`. |
 | `.github/scripts/start-mongo.sh` | Starts `mongo:8.0` as a single-node replica set `rs0` for CI. |
 | `apps/web/vercel.json`, `apps/moderator/vercel.json` | `git.deploymentEnabled: false`, so Vercel never deploys on a push even if Git is connected later. Deploys only come from the release workflow. |
 | `apps/web/proxy.ts`, `apps/web/lib/early-access.ts` | Early-access gate (below). |
@@ -70,7 +70,7 @@ touched), the two Unarchive projects exist:
 | Domains / deployments | none yet | none yet |
 | App-specific env vars | `EARLY_ACCESS_MODE` (`on`) | (none; the stray `EARLY_ACCESS_MODE` was deleted) |
 
-Still to check in the dashboard (the connector doesn't show it): **Include files outside the root
+Confirm in the dashboard before deploying: **Include files outside the root
 directory** must be **On** for both (Settings → Build and Deployment → Root Directory).
 
 With this (Standard) protection, per-deployment URLs ask for a Vercel login; the production domains
