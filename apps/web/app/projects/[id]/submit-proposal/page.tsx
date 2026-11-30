@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { connection } from "next/server"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { ObjectId } from "mongodb"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongodb"
@@ -20,5 +21,5 @@ async function SubmitProposalContent({ params }: { params: Promise<{ id: string 
 }
 
 export default function SubmitProposalPage({ params }: PageProps<"/projects/[id]/submit-proposal">) {
-  return <Suspense fallback={<main className="min-h-dvh bg-background" />}><SubmitProposalContent params={params} /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading proposal form" />}><SubmitProposalContent params={params} /></Suspense>
 }

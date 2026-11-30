@@ -8,7 +8,7 @@ export function metricsError(error: string, status: number, headers?: Record<str
   return Response.json({ success: false, error }, { status, headers: { "Cache-Control": "no-store", ...headers } })
 }
 
-export async function authorizeMetricsWrite(request: Request, id: string, action: "view" | "star" | "save") {
+export async function authorizeMetricsWrite(request: Request, id: string, action: "read" | "star" | "save") {
   if (!/^[a-f\d]{24}$/i.test(id)) return { response: metricsError("Project not found.", 404) }
   const expectedOrigin = requestOrigin(request)
   if (!expectedOrigin) return { response: metricsError("Project metrics are temporarily unavailable.", 503) }

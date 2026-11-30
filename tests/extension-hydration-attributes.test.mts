@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
-const { isExtensionHydrationAttribute, stripExtensionHydrationAttributes, stripExtensionHydrationAttributesScript } = await import(new URL("../lib/hydration/extension-attributes.ts", import.meta.url).href)
+const { isExtensionHydrationAttribute, stripExtensionHydrationAttributes, stripExtensionHydrationAttributesScript } = await import(new URL("../apps/web/lib/hydration/extension-attributes.ts", import.meta.url).href)
 
 function element(attrs: Record<string, string>, children: ReturnType<typeof element>[] = []) {
   const store = new Map(Object.entries(attrs))
@@ -50,7 +50,7 @@ test("pre-hydration script watches for injected attributes before React loads", 
 })
 
 test("root layout suppresses html and body hydration warnings from injected attributes", async () => {
-  const layout = await readFile(fileURLToPath(new URL("../app/layout.tsx", import.meta.url)), "utf8")
+  const layout = await readFile(fileURLToPath(new URL("../apps/web/app/layout.tsx", import.meta.url)), "utf8")
   assert.match(layout, /<html[\s\S]*suppressHydrationWarning/)
   assert.match(layout, /<body[\s\S]*suppressHydrationWarning/)
   assert.match(layout, /stripExtensionHydrationAttributesScript/)

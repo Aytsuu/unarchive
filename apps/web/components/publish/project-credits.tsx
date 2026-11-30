@@ -2,14 +2,21 @@
 
 import type { ReactNode } from "react"
 import { InstitutionSelect } from "@/components/publish/institution-select"
+import { CampusSelect } from "@/components/publish/campus-select"
+import { useInstitutionIndex } from "@/components/institutions/institution-catalog"
+import type { InstitutionValue } from "@/lib/institutions/catalog"
 import { Label } from "@/components/ui/label"
 import { RepeatableFields, type RepeatableField } from "@/components/publish/repeatable-fields"
 import { MonthPicker } from "@/components/publish/month-picker"
 import { ReferenceProjects, type ReferenceProject } from "@/components/publish/reference-projects"
 
 type ProjectCreditsProps = {
-  institution: string
-  onInstitutionChange: (value: string) => void
+  institution: InstitutionValue
+  onInstitutionChange: (value: InstitutionValue) => void
+  /** Shown under the campus field (required when the institution has recorded campuses). */
+  campusError?: string
+  /** The stored campus is no longer in the directory (edit and revision forms). */
+  staleCampus?: boolean
   dateEnded: string
   minDateEnded?: string
   onDateEndedChange: (value: string) => void
@@ -22,13 +29,16 @@ type ProjectCreditsProps = {
   renderSuggestion?: (field: "institution" | "year" | "authors") => ReactNode
 }
 
-export function ProjectCredits({ institution, onInstitutionChange, dateEnded, minDateEnded, onDateEndedChange, contributors, onAddContributor, onContributorsChange, referenceProjects, onReferenceProjectsChange, variant = "default", renderSuggestion }: ProjectCreditsProps) {
+export function ProjectCredits({ institution, onInstitutionChange, campusError, staleCampus, dateEnded, minDateEnded, onDateEndedChange, contributors, onAddContributor, onContributorsChange, referenceProjects, onReferenceProjectsChange, variant = "default", renderSuggestion }: ProjectCreditsProps) {
+  const { index } = useInstitutionIndex()
+  const directoryEntry = institution.institutionId ? index.get(institution.institutionId) : undefined
   return (
     <div className="mt-12.5 w-full space-y-8">
       <div className="space-y-2">
         <div className="flex items-center gap-2"><Label htmlFor="institution">Institution</Label>{renderSuggestion?.("institution")}</div>
         <InstitutionSelect value={institution} onChange={onInstitutionChange} variant={variant} />
       </div>
+      {directoryEntry && <CampusSelect institution={directoryEntry} value={institution} onChange={onInstitutionChange} error={campusError} staleCampus={staleCampus} variant={variant} />}
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex items-center gap-2"><Label htmlFor="date-ended">Completion Year</Label>{renderSuggestion?.("year")}</div>
         <MonthPicker id="date-ended" label="Completion year" value={dateEnded} min={minDateEnded || undefined} onChange={onDateEndedChange} variant={variant} />

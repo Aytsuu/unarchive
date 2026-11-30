@@ -4,7 +4,9 @@ import { readFile } from "node:fs/promises"
 import test from "node:test"
 import { ObjectId } from "mongodb"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { MODERATION_BOT_ID, PENDING_SUBMISSION_LIMIT, createDevelopmentOnlyHandlers, createPublishModerationHandler } from "../apps/web/lib/mcp/publish-moderation.ts"
+import { PENDING_SUBMISSION_LIMIT, createAuthenticatedModerationHandler, createDevelopmentOnlyHandlers, createPublishModerationHandler } from "../apps/web/lib/mcp/publish-moderation.ts"
+
+const MODERATOR_ID = "moderator-1"
 
 function compareValues(left, right) {
   const value = (item) => item instanceof Date ? item.getTime() : item?.toString && item.toString !== Object.prototype.toString ? String(item) : item
@@ -137,7 +139,11 @@ function textOf(result) {
 }
 
 async function withServer(nodeEnv, deps, run) {
-  const endpoint = createDevelopmentOnlyHandlers(createPublishModerationHandler(deps), { NODE_ENV: nodeEnv })
+  const endpoint = createDevelopmentOnlyHandlers(createAuthenticatedModerationHandler(
+    async (secret) => secret === "test-key" ? { ownerId: MODERATOR_ID, keyId: "key-1" } : null,
+    (ownerId) => createPublishModerationHandler(deps, ownerId),
+    async () => 0,
+  ), { NODE_ENV: nodeEnv })
   const server = createServer(async (req, res) => {
     try {
       const method = req.method || "GET"
@@ -179,7 +185,7 @@ async function withServer(nodeEnv, deps, run) {
   const connect = async () => {
     const client = new Client({ name: "publish-moderation-test", version: "1.0.0" })
     clients.push(client)
-    await client.connect(new StreamableHTTPClientTransport(url))
+    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: "Bearer test-key" } } }))
     return client
   }
   try {
@@ -202,10 +208,13 @@ test("publish moderation mcp", async (t) => {
     const invalidated = []
     await withClient("development", { db: memoryDatabase(), client: sessionClient(), invalidateProjectList() { invalidated.push("list") } }, async (client) => {
       assert.equal(client.getServerVersion()?.name, "unarchive-publish-moderation")
-      assert.match(client.getInstructions() ?? "", new RegExp(MODERATION_BOT_ID))
+      assert.match(client.getInstructions() ?? "", /key owner/)
       assert.match(client.getInstructions() ?? "", new RegExp(String(PENDING_SUBMISSION_LIMIT)))
       const listed = await client.listTools()
-      assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["approve_submission", "get_pending_submission", "list_pending_submissions", "request_submission_revision"])
+      assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["approve_submission", "get_pending_submission", "health_check", "list_pending_submissions", "request_submission_revision"])
+      const health = await client.callTool({ name: "health_check", arguments: {} })
+      assert.equal(health.isError, undefined)
+      assert.deepEqual(health.structuredContent, { status: "ok", service: "unarchive-publish-moderation" })
       const result = await client.callTool({ name: "list_pending_submissions", arguments: {} })
       assert.equal(result.isError, undefined)
       assert.deepEqual(result.structuredContent, { submissions: [] })
@@ -237,8 +246,10 @@ test("publish moderation mcp", async (t) => {
       assert.deepEqual(result.structuredContent, { submissions: [{
         id: id.toString(),
         title: "Coastal Mangrove Recovery After Aquaculture Retreat",
-        description: "Tracks how retired ponds return to mangrove cover.",
         institution: "University of the Philippines Visayas",
+        institutionId: "",
+        campus: "",
+        campusCustom: false,
         ownerName: "Elena Cruz",
         submittedAt: "2026-11-20T12:00:00.000Z",
         status: "pending",
@@ -322,7 +333,7 @@ test("publish moderation mcp", async (t) => {
     })
   })
 
-  await t.test("approval publishes, notifies, attributes the bot, and invalidates the project list", async () => {
+  await t.test("approval publishes, notifies, attributes the key owner, and invalidates the project list", async () => {
     const db = memoryDatabase()
     const client = sessionClient()
     const id = new ObjectId()
@@ -341,7 +352,7 @@ test("publish moderation mcp", async (t) => {
     })
     const stored = await db.collection("projectSubmissions").findOne({ _id: id })
     assert.equal(stored.status, "approved")
-    assert.equal(stored.decidedBy, MODERATION_BOT_ID)
+    assert.equal(stored.decidedBy, MODERATOR_ID)
     assert.equal(stored.revisionReason, undefined)
     const project = await db.collection("projects").findOne({ _id: id })
     assert.equal(project.title, "Barangay clinic scheduling study")
@@ -350,7 +361,7 @@ test("publish moderation mcp", async (t) => {
     assert.equal(version.kind, "published")
     const event = await db.collection("notificationEvents").findOne({ eventId: `project.publish_approved:${id}` })
     assert.equal(event.type, "project.publish_approved")
-    assert.equal(event.actorId, MODERATION_BOT_ID)
+    assert.equal(event.actorId, MODERATOR_ID)
     assert.equal(event.recipientId, "owner-1")
     assert.equal(event.state, "pending")
     assert.deepEqual(invalidated, [id.toString()])
@@ -369,10 +380,10 @@ test("publish moderation mcp", async (t) => {
     const stored = await db.collection("projectSubmissions").findOne({ _id: id })
     assert.equal(stored.status, "changes_requested")
     assert.equal(stored.revisionReason, "Explain the sample size.")
-    assert.equal(stored.decidedBy, MODERATION_BOT_ID)
+    assert.equal(stored.decidedBy, MODERATOR_ID)
     assert.equal(await db.collection("projects").findOne({ _id: id }), null)
     const event = await db.collection("notificationEvents").findOne({ eventId: `project.revision_requested:${id}` })
-    assert.equal(event.actorId, MODERATION_BOT_ID)
+    assert.equal(event.actorId, MODERATOR_ID)
     assert.equal(event.recipientId, "owner-1")
     assert.equal(invalidated.length, 0)
   })
@@ -422,7 +433,7 @@ test("publish moderation mcp", async (t) => {
     })
     const stored = await db.collection("projectSubmissions").findOne({ _id: id })
     assert.equal(stored.status, "approved")
-    assert.equal(stored.decidedBy, MODERATION_BOT_ID)
+    assert.equal(stored.decidedBy, MODERATOR_ID)
     assert.equal(client.sessions, 4)
   })
 
@@ -461,14 +472,14 @@ test("publish moderation mcp", async (t) => {
       assert.equal(textOf(failures[0]), "This submission has already been decided.")
     })
     const stored = await db.collection("projectSubmissions").findOne({ _id: id })
-    assert.equal(stored.decidedBy, MODERATION_BOT_ID)
+    assert.equal(stored.decidedBy, MODERATOR_ID)
     assert.equal([stored.status === "approved", stored.status === "changes_requested"].filter(Boolean).length, 1)
     assert.equal(invalidated.length, stored.status === "approved" ? 1 : 0)
     const projects = await db.collection("projects").find({}).toArray()
     assert.equal(projects.length, stored.status === "approved" ? 1 : 0)
     const events = await db.collection("notificationEvents").find({}).toArray()
     assert.equal(events.length, 1)
-    assert.equal(events[0].actorId, MODERATION_BOT_ID)
+    assert.equal(events[0].actorId, MODERATOR_ID)
   })
 
   await t.test("a decision service failure stays a tool error and does not refresh the list", async () => {
@@ -530,11 +541,90 @@ test("publish moderation mcp", async (t) => {
 
   await t.test("the web route mounts the development handler and invalidates the project list", async () => {
     const source = await readFile(new URL("../apps/web/app/api/mcp/route.ts", import.meta.url), "utf8")
-    assert.match(source, /createDevelopmentOnlyHandlers\(createPublishModerationHandler\(/)
+    assert.match(source, /createDevelopmentOnlyHandlers\(createAuthenticatedModerationHandler\(/)
     assert.match(source, /revalidateTag\(PROJECT_LIST_TAG/)
     assert.match(source, /await connection\(\)/)
     assert.match(source, /export async function GET/)
     assert.match(source, /export async function POST/)
     assert.match(source, /export async function DELETE/)
   })
+})
+
+test("MCP requires a valid bearer key on every request and binds the authenticated owner", async () => {
+  const authenticated = []
+  const owners = []
+  const handler = createAuthenticatedModerationHandler(async (secret) => {
+    authenticated.push(secret)
+    return secret === "valid-key" ? { ownerId: MODERATOR_ID, keyId: "key-1" } : null
+  }, (ownerId) => {
+    owners.push(ownerId)
+    return async () => new Response("accepted")
+  }, async () => 0)
+  for (const authorization of [undefined, "Basic valid-key", "Bearer", "Bearer invalid", "Bearer valid-key extra"]) {
+    const headers = authorization ? { authorization } : undefined
+    const response = await handler(new Request("http://localhost/api/mcp", { method: "POST", headers }))
+    assert.equal(response.status, 401)
+    assert.equal(response.headers.get("www-authenticate"), "Bearer")
+  }
+  for (const method of ["GET", "POST", "DELETE"]) {
+    const response = await handler(new Request("http://localhost/api/mcp", { method, headers: { authorization: "Bearer valid-key" } }))
+    assert.equal(response.status, 200)
+  }
+  assert.deepEqual(owners, [MODERATOR_ID, MODERATOR_ID, MODERATOR_ID])
+  assert.equal(authenticated.filter((value) => value === "valid-key").length, 3)
+})
+
+test("MCP authentication failures fail closed without exposing server errors", async () => {
+  const handler = createAuthenticatedModerationHandler(async () => { throw new Error("secret database detail") }, () => () => new Response("accepted"), async () => 0)
+  const response = await handler(new Request("http://localhost/api/mcp", { headers: { authorization: "Bearer valid-key" } }))
+  assert.equal(response.status, 503)
+  assert.equal((await response.text()).includes("secret database detail"), false)
+})
+
+test("concurrent MCP requests keep their authenticated owners separate", async () => {
+  const handler = createAuthenticatedModerationHandler(
+    async (secret) => ({ ownerId: secret, keyId: secret }),
+    (ownerId) => async () => new Response(ownerId),
+    async () => 0,
+  )
+  const replies = await Promise.all(["moderator-a", "moderator-b"].map(async (secret) => {
+    const response = await handler(new Request("http://localhost/api/mcp", { headers: { authorization: `Bearer ${secret}` } }))
+    return response.text()
+  }))
+  assert.deepEqual(replies, ["moderator-a", "moderator-b"])
+})
+
+test("MCP rate limits every request and each authenticated owner", async () => {
+  const scopes = []
+  let blocked = ""
+  let authentications = 0
+  let calls = 0
+  const handler = createAuthenticatedModerationHandler(
+    async () => { authentications++; return { ownerId: MODERATOR_ID, keyId: "key-1" } },
+    () => () => { calls++; return new Response("accepted") },
+    async (scope) => { scopes.push(scope); return scope === blocked ? 25 : 0 },
+  )
+  const request = () => new Request("http://localhost/api/mcp", { headers: { authorization: "Bearer test-key" } })
+  assert.equal((await handler(request())).status, 200)
+  assert.deepEqual(scopes, ["global", `owner:${MODERATOR_ID}`])
+  blocked = "global"
+  const blockedGlobal = await handler(request())
+  assert.equal(blockedGlobal.status, 429)
+  assert.equal(blockedGlobal.headers.get("retry-after"), "25")
+  assert.equal(authentications, 1)
+  blocked = `owner:${MODERATOR_ID}`
+  const blockedOwner = await handler(request())
+  assert.equal(blockedOwner.status, 429)
+  assert.equal(calls, 1)
+})
+
+test("MCP rate limiting failures fail closed", async () => {
+  const handler = createAuthenticatedModerationHandler(
+    async () => ({ ownerId: MODERATOR_ID, keyId: "key-1" }),
+    () => () => new Response("accepted"),
+    async () => { throw new Error("private rate limit details") },
+  )
+  const response = await handler(new Request("http://localhost/api/mcp"))
+  assert.equal(response.status, 503)
+  assert.equal((await response.text()).includes("private rate limit details"), false)
 })

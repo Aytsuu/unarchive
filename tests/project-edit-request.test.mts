@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-const { parseEditPayload, parseEditKey } = await import(new URL("../lib/projects/version-edit.mjs", import.meta.url).href)
-const { parseProject } = await import(new URL("../lib/projects/validation.ts", import.meta.url).href)
+const { parseEditPayload, parseEditKey } = await import(new URL("../apps/web/lib/projects/version-edit.mjs", import.meta.url).href)
+const { parseProject } = await import(new URL("../apps/web/lib/projects/validation.ts", import.meta.url).href)
 const input = { title: " Rewritten title ", projectType: "thesis", institution: "University", contributors: ["Santos, A."], links: [], topics: [], referenceProjectIds: [] }
 
 test("edit validation normalizes metadata while discarding caller-provided consents", () => {

@@ -1,26 +1,26 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-const { relatedProjectCards, relatedProjectIds, citedByMatch } = await import(new URL("../lib/projects/related-projects.ts", import.meta.url).href)
+const { relatedProjectCards, relatedProjectIds, citedByMatch } = await import(new URL("../apps/web/lib/projects/related-projects.ts", import.meta.url).href)
 
 const first = "abcdef0123456789abcdef01"
 const second = "abcdef0123456789abcdef02"
 const third = "abcdef0123456789abcdef03"
 
-test("related cards keep requested order with title, description, and a details path", () => {
+test("related cards keep requested order with title, abstract, and a details path", () => {
   const cards = relatedProjectCards([second.toUpperCase(), first, "not-an-id", second], [
-    { _id: first, title: "First project", description: " Alpha summary " },
+    { _id: first, title: "First project", abstract: " Alpha summary " },
     { _id: { toHexString: () => second }, title: "Second project" },
-    { _id: third, title: "Withdrawn", description: "Hidden", withdrawnAt: new Date("2026-01-01") },
+    { _id: third, title: "Withdrawn", abstract: "Hidden", withdrawnAt: new Date("2026-01-01") },
   ])
   assert.deepEqual(cards, [
-    { id: second, title: "Second project", description: "", href: `/projects/${second}` },
-    { id: first, title: "First project", description: "Alpha summary", href: `/projects/${first}` },
+    { id: second, title: "Second project", abstract: "", href: `/projects/${second}` },
+    { id: first, title: "First project", abstract: "Alpha summary", href: `/projects/${first}` },
   ])
 })
 
 test("related cards skip missing, untitled, and withdrawn records", () => {
   assert.deepEqual(relatedProjectCards([first, second, third], [
-    { _id: first, title: "   ", description: "Kept if titled" },
+    { _id: first, title: "   ", abstract: "Kept if titled" },
     { _id: third, title: "Gone", withdrawnAt: new Date() },
   ]), [])
 })

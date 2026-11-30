@@ -40,9 +40,9 @@ function DemoThumbnail({ photo, onRemove }: { photo: File; onRemove: () => void 
 function AddIcon() {
   return <span aria-hidden="true" className="relative block size-6">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/assets/icons/publish/add-vertical.svg" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
+    <img src="/assets/icons/publish/add-vertical.svg" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 dark:invert" />
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/assets/icons/publish/add-horizontal.svg" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
+    <img src="/assets/icons/publish/add-horizontal.svg" alt="" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 dark:invert" />
   </span>
 }
 

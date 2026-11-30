@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { test } from "node:test"
 import { MongoClient, ObjectId } from "mongodb"
 
-const { createProposal, getProposalTarget, listInbox } = await import(new URL("../lib/projects/proposals.ts", import.meta.url).href)
+const { createProposal, getProposalTarget, listInbox } = await import(new URL("../apps/web/lib/projects/proposals.ts", import.meta.url).href)
 const { initializeProjectProposalsCollection } = await import(new URL("../scripts/init-projects.mjs", import.meta.url).href)
 
 const uri = process.env.MONGODB_URI

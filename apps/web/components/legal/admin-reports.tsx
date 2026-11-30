@@ -7,28 +7,39 @@ import { Button } from "@/components/ui/button"
 
 type Report = { id: string; category: string; details: string; projectId: string | null; status: string; createdAt: string }
 
+/** The current reports, or null when they could not be loaded. */
+async function fetchReports(): Promise<Report[] | null> {
+  try {
+    const response = await fetch("/api/admin/reports", { cache: "no-store" })
+    const payload: unknown = await response.json().catch(() => null)
+    if (!response.ok || typeof payload !== "object" || payload === null || !("data" in payload)) return null
+    const data = payload.data as { reports?: Report[] }
+    return Array.isArray(data.reports) ? data.reports : []
+  } catch {
+    return null
+  }
+}
+
 export function AdminReports() {
   const [reports, setReports] = useState<Report[]>([])
   const [error, setError] = useState("")
   const [pendingId, setPendingId] = useState("")
 
-  async function load() {
-    setError("")
-    try {
-      const response = await fetch("/api/admin/reports", { cache: "no-store" })
-      const payload: unknown = await response.json().catch(() => null)
-      if (!response.ok || typeof payload !== "object" || payload === null || !("data" in payload)) {
-        setError("Unable to load reports.")
-        return
-      }
-      const data = payload.data as { reports?: Report[] }
-      setReports(Array.isArray(data.reports) ? data.reports : [])
-    } catch {
-      setError("Unable to load reports.")
-    }
+  function apply(result: Report[] | null) {
+    if (result) setReports(result)
+    else setError("Unable to load reports.")
   }
 
-  useEffect(() => { void load() }, [])
+  async function load() {
+    setError("")
+    apply(await fetchReports())
+  }
+
+  useEffect(() => {
+    let active = true
+    void fetchReports().then((result) => { if (active) apply(result) })
+    return () => { active = false }
+  }, [])
 
   async function update(id: string, body: Record<string, unknown>) {
     setPendingId(id)

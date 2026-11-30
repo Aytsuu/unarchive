@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 import { connection } from "next/server"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { BrandLogo } from "@/components/brand/brand-logo"
 import { auth } from "@/lib/auth"
 
@@ -30,5 +31,5 @@ async function ProfileContent() {
 }
 
 export default function ProfilePage() {
-  return <Suspense fallback={<main className="min-h-dvh bg-background" />}><ProfileContent /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading profile" />}><ProfileContent /></Suspense>
 }

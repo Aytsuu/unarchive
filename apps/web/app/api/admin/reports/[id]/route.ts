@@ -6,6 +6,7 @@ import { sameOrigin } from "@/lib/legal/origin"
 import { updateContentReport } from "@/lib/legal/report-store"
 import { db } from "@/lib/mongodb"
 import { PROJECT_LIST_TAG } from "@/lib/projects/listing"
+import { projectTag } from "@/lib/projects/project-detail-types"
 
 const headers = { "Cache-Control": "no-store" as const }
 function failure(error: string, status: number) {
@@ -28,7 +29,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!report) return failure("Report not found.", 404)
     if (data.restrictProject === true && report.projectId && /^[a-f\d]{24}$/i.test(report.projectId)) {
       await db.collection("projects").updateOne({ _id: new ObjectId(report.projectId), withdrawnAt: { $exists: false } }, { $set: { withdrawnAt: new Date() } })
-      try { revalidateTag(PROJECT_LIST_TAG, { expire: 0 }) } catch { console.error("Project listing cache invalidation failed") }
+      try { revalidateTag(PROJECT_LIST_TAG, { expire: 0 }); revalidateTag(projectTag(report.projectId), { expire: 0 }) } catch { console.error("Project listing cache invalidation failed") }
     }
     if (Array.isArray(data.contributors) && report.projectId && /^[a-f\d]{24}$/i.test(report.projectId)) {
       if (data.contributors.length > 50 || data.contributors.some((name) => typeof name !== "string" || !name.trim() || name.trim().length > 200)) {
@@ -38,6 +39,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         { _id: new ObjectId(report.projectId) },
         { $set: { contributors: data.contributors.map((name) => (name as string).trim()), updatedAt: new Date() } },
       )
+      try { revalidateTag(projectTag(report.projectId), { expire: 0 }) } catch { console.error("Project cache invalidation failed") }
     }
     return Response.json({ success: true, data: { id, status: report.status } }, { headers })
   } catch {

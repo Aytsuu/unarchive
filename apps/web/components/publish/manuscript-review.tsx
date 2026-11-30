@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type PointerEvent } from "react"
 import { Document, Page, pdfjs } from "react-pdf"
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist"
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, File02Icon, FileUploadIcon } from "@hugeicons/core-free-icons"
@@ -14,12 +14,12 @@ import { parseManuscript, type ManuscriptPage, type ManuscriptCandidate, type Ma
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString()
 
-type ApplyField = "title" | "description" | "abstract" | "institution" | "authors" | "year"
+type ApplyField = "title" | "abstract" | "institution" | "authors" | "year"
 type Results = ReturnType<typeof parseManuscript>
 type Location = ManuscriptCandidate["locations"][number]
-const fields: ManuscriptField[] = ["title", "description", "abstract", "authors", "institution", "year"]
-const labels: Record<ManuscriptField, string> = { title: "Title", description: "Short description", abstract: "Abstract", authors: "Authors", institution: "Institution", year: "Completion year" }
-const empty = (): Results => ({ title: [], description: [], abstract: [], authors: [], institution: [], year: [] })
+const fields: ManuscriptField[] = ["title", "abstract", "authors", "institution", "year"]
+const labels: Record<ManuscriptField, string> = { title: "Title", abstract: "Abstract", authors: "Authors", institution: "Institution", year: "Completion year" }
+const empty = (): Results => ({ title: [], abstract: [], authors: [], institution: [], year: [] })
 const previewRatio = 2 / 3
 
 async function extractPage(pdf: PDFDocumentProxy, pageNumber: number): Promise<ManuscriptPage> {
@@ -36,7 +36,7 @@ async function extractPage(pdf: PDFDocumentProxy, pageNumber: number): Promise<M
   }
 }
 
-export function ManuscriptReview({ onApply, onSourcesReset, onResults, viewRequest, uploadVisible = true }: { onApply: (field: ApplyField, value: string, candidate: ManuscriptCandidate) => boolean | void; onSourcesReset?: () => void; onResults: (results: Results) => void; viewRequest?: { candidate: ManuscriptCandidate; sequence: number }; uploadVisible?: boolean }) {
+export function ManuscriptReview({ onApply, onSourcesReset, onResults, viewRequest, uploadVisible = true, initialFile = null }: { onApply: (field: ApplyField, value: string, candidate: ManuscriptCandidate) => boolean | void; onSourcesReset?: () => void; onResults: (results: Results) => void; viewRequest?: { candidate: ManuscriptCandidate; sequence: number }; uploadVisible?: boolean; initialFile?: File | null }) {
   const [file, setFile] = useState<File | null>(null)
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [pageNumber, setPageNumber] = useState(1)
@@ -153,10 +153,16 @@ export function ManuscriptReview({ onApply, onSourcesReset, onResults, viewReque
     box.scrollTo({ top: Math.max(0, y + 12 - box.clientHeight / 3), behavior: "smooth" })
   }
 
-  async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0]
-    event.target.value = ""
-    if (!next) return
+  // Reads the latest acceptFile without making the effect re-run when it changes.
+  const acceptInitialFile = useEffectEvent((next: File) => { void acceptFile(next) })
+  const acceptedInitial = useRef<File | null>(null)
+  useEffect(() => {
+    if (!initialFile || acceptedInitial.current === initialFile) return
+    acceptedInitial.current = initialFile
+    acceptInitialFile(initialFile)
+  }, [initialFile])
+
+  async function acceptFile(next: File) {
     const id = ++sequence.current
     onSourcesReset?.()
     onResults(empty())
@@ -167,6 +173,12 @@ export function ManuscriptReview({ onApply, onSourcesReset, onResults, viewReque
     if (id !== sequence.current) return
     if (signature !== "%PDF-") return setMessage("Choose a valid PDF document.")
     setFile(next)
+  }
+
+  function chooseFile(event: ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0]
+    event.target.value = ""
+    if (next) void acceptFile(next)
   }
 
   async function loaded(document: PDFDocumentProxy) {

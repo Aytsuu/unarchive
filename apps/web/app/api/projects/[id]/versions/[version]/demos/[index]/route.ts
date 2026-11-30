@@ -17,7 +17,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const key = record?.snapshot?.demos?.[Number(index)]
     if (!key) return new Response(null, { status: 404 })
     const image = await getProjectDemo(key)
-    return new Response(image.stream, { headers: { "Content-Type": image.contentType, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" } })
+    // A version's demos never change once captured. Withdrawal answers 410 above; the cache stays private
+    // and short so a takedown is not held by shared caches.
+    return new Response(image.stream, { headers: { "Content-Type": image.contentType, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300" } })
   } catch {
     console.error("Versioned project demo could not be retrieved")
     return new Response(null, { status: 503 })

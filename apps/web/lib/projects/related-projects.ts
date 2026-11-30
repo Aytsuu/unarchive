@@ -1,8 +1,8 @@
 import { ObjectId, type Db } from "mongodb"
 
-export type RelatedProjectCard = { id: string; title: string; description: string; href: string }
+export type RelatedProjectCard = { id: string; title: string; abstract: string; href: string }
 
-type RelatedRecord = { _id: { toHexString(): string } | string; title?: string; description?: string; withdrawnAt?: Date }
+type RelatedRecord = { _id: { toHexString(): string } | string; title?: string; abstract?: string; withdrawnAt?: Date }
 
 function recordId(value: RelatedRecord["_id"]) {
   return (typeof value === "string" ? value : value.toHexString()).toLowerCase()
@@ -16,8 +16,8 @@ export function relatedProjectCards(ids: string[], records: RelatedRecord[]): Re
     if (!title) continue
     const id = recordId(record._id)
     if (!/^[a-f\d]{24}$/.test(id)) continue
-    const description = typeof record.description === "string" ? record.description.trim() : ""
-    byId.set(id, { id, title, description, href: `/projects/${id}` })
+    const abstract = typeof record.abstract === "string" ? record.abstract.trim() : ""
+    byId.set(id, { id, title, abstract, href: `/projects/${id}` })
   }
   const seen = new Set<string>()
   return ids.flatMap((value) => {
@@ -40,7 +40,7 @@ export function citedByMatch(projectId: string) {
   return { referenceProjectIds: projectId.toLowerCase(), withdrawnAt: { $exists: false } as const }
 }
 
-const projection = { title: 1, description: 1 } as const
+const projection = { title: 1, abstract: 1 } as const
 
 export async function loadRelatedProjectCards(db: Db, ids: string[]) {
   const validIds = ids.filter((id) => /^[a-f\d]{24}$/i.test(id))

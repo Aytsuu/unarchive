@@ -1,11 +1,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-const { parseProject } = await import(new URL("../lib/projects/validation.ts", import.meta.url).href)
+const { parseProject } = await import(new URL("../apps/web/lib/projects/validation.ts", import.meta.url).href)
 
-const valid = { title: " Test ", description: " Description ", institution: " University ", links: [" https://example.com/path ", ""], contributors: [" Ada ", " "], consents: { permission: true, contributorsPermission: true, detailsAccurate: true, universityIp: true } }
+const valid = { title: " Test ", institution: " University ", links: [" https://example.com/path ", ""], contributors: [" Ada ", " "], consents: { permission: true, contributorsPermission: true, detailsAccurate: true, universityIp: true } }
 
 test("normalizes project fields and ignores empty optional entries", () => {
-  assert.deepEqual(parseProject(valid), { projectType: "thesis", title: "Test", description: "Description", institution: "University", links: ["https://example.com/path"], contributors: ["Ada"], consents: { permission: true, contributorsPermission: true, detailsAccurate: true, universityIp: true } })
+  assert.deepEqual(parseProject(valid), { projectType: "thesis", title: "Test", institution: "University", links: ["https://example.com/path"], contributors: ["Ada"], consents: { permission: true, contributorsPermission: true, detailsAccurate: true, universityIp: true } })
 })
 
 test("accepts an optional abstract and enforces its length and type", () => {

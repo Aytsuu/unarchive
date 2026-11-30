@@ -30,13 +30,16 @@ test("queue items expose the submitted snapshot without the review decision", ()
   const item = toQueueItem({
     _id: { toString: () => "abc" },
     submittedAt: new Date("2026-11-20T12:00:00.000Z"),
-    snapshot: { title: "Shared Water Sensors for Informal Settlements", description: "A sensor network", institution: "Mapúa University" },
+    snapshot: { title: "Shared Water Sensors for Informal Settlements", abstract: "A sensor network", institution: "Mapúa University" },
   }, "Mina Santos")
   assert.deepEqual(item, {
     id: "abc",
     title: "Shared Water Sensors for Informal Settlements",
-    description: "A sensor network",
+    abstract: "A sensor network",
     institution: "Mapúa University",
+    campus: "",
+    campusCustom: false,
+    topics: [],
     ownerName: "Mina Santos",
     submittedAt: "2026-11-20T12:00:00.000Z",
     status: "pending",
@@ -220,4 +223,43 @@ test("a missing submission cannot be decided", async () => {
   const db = memorySubmissions([])
   assert.deepEqual(await decideSubmission(db, { id: "not-an-id", moderatorId: "mod-1", action: "approve" }), { ok: false, error: "not_found" })
   assert.deepEqual(await decideSubmission(db, { id: new ObjectId().toString(), moderatorId: "mod-1", action: "approve" }, client), { ok: false, error: "not_found" })
+})
+
+test("queue items and snapshots carry the directory campus and flag a typed campus", () => {
+  const item = toQueueItem({
+    _id: { toString: () => "def" },
+    submittedAt: new Date("2026-11-20T12:00:00.000Z"),
+    snapshot: { title: "Flood Maps", institution: "STI College", institutionId: "ched-13-1", campusId: null, campus: "Fairview Annex", campusCustom: true },
+  }, "Mina Santos")
+  assert.equal(item.campus, "Fairview Annex")
+  assert.equal(item.campusCustom, true)
+})
+
+test("approval copies the institution reference and typed campus into the project and its version", async () => {
+  const id = new ObjectId()
+  const db = memoryDatabase()
+  await db.collection("projectSubmissions").insertOne({
+    _id: id,
+    ownerId: "owner-1",
+    status: "pending",
+    submittedAt: new Date("2026-11-21T01:00:00.000Z"),
+    snapshot: { title: "Flood maps", institution: "STI College", institutionId: "ched-13-1", campusId: null, campus: "Fairview Annex", campusCustom: true, topics: [], contributors: [], links: [], demos: [] },
+  })
+  const result = await decideSubmission(db, { id: id.toString(), moderatorId: "mod-1", action: "approve", decidedAt: new Date("2026-11-21T02:00:00.000Z") }, client)
+  assert.deepEqual(result, { ok: true, status: "approved" })
+  const project = await db.collection("projects").findOne({ _id: id })
+  assert.equal(project.institutionId, "ched-13-1")
+  assert.equal(project.campusId, null)
+  assert.equal(project.campus, "Fairview Annex")
+  assert.equal(project.campusCustom, true)
+  const version = await db.collection("projectVersions").findOne({ projectId: id, version: 1 })
+  assert.equal(version.snapshot.campus, "Fairview Annex")
+  assert.equal(version.snapshot.campusCustom, true)
+})
+
+test("pending submission snapshots keep a listed campus reference", () => {
+  const document = pendingSubmissionDocument({ id: new ObjectId(), ownerId: "owner-1", submittedAt: new Date("2026-11-21T01:00:00.000Z"), project: { title: "Flood maps", institution: "Cebu Technological University", institutionId: "ched-07-1", campusId: "ched-07-2", campus: "Danao", topics: [], contributors: [], links: [], demos: [] } })
+  assert.equal(document.snapshot.institutionId, "ched-07-1")
+  assert.equal(document.snapshot.campusId, "ched-07-2")
+  assert.equal(document.snapshot.campus, "Danao")
 })

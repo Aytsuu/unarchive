@@ -2,6 +2,8 @@
 
 Source: https://heida.ched.gov.ph/hei-directory (public paginated regional directory).
 Run: python scripts/scrape-institutions.py
+Writes the flat directory to apps/web/lib/institutions/data/ched-directory.json; then run
+python scripts/clean-institutions.py to rebuild the grouped public catalog and the id mapping.
 Only institution names, public source codes and regions are retained.
 The catalog is not replaced if the directory could not be read completely.
 """
@@ -19,7 +21,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 BASE = "https://heida.ched.gov.ph/hei-directory"
-OUTPUT = Path(__file__).resolve().parents[1] / "public" / "data" / "philippine-institutions.json"
+OUTPUT = Path(__file__).resolve().parents[1] / "apps" / "web" / "lib" / "institutions" / "data" / "ched-directory.json"
 CACHE_DIR = Path(tempfile.gettempdir()) / "unarchive-ched-catalog-cache"
 CACHE_MAX_AGE_SECONDS = 3600
 HEADERS = {"User-Agent": "Unarchive institution catalog (+https://heida.ched.gov.ph/hei-directory)"}

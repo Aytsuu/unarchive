@@ -3,7 +3,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { MongoClient } from "mongodb"
 
-const { claimProjectAttempt } = await import(new URL("../lib/projects/rate-limit.ts", import.meta.url).href)
+const { claimProjectAttempt } = await import(new URL("../apps/web/lib/projects/rate-limit.ts", import.meta.url).href)
 
 test("publish rate limit is per user and atomic under concurrent attempts", async () => {
   const client = new MongoClient(process.env.MONGODB_URI!, { directConnection: true, serverSelectionTimeoutMS: 5000 })

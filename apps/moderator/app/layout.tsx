@@ -1,9 +1,12 @@
 import type { Metadata } from "next"
-import type { ReactNode } from "react"
+import { Suspense, type ReactNode } from "react"
+import { VercelInsights } from "@/components/vercel-insights"
 import { Geist_Mono } from "next/font/google"
 import localFont from "next/font/local"
 import { QueryProvider } from "@/components/query-provider"
+import { ThemeProvider } from "@/components/theme/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { themeBootScript } from "@/lib/theme/boot-script"
 import "../../web/app/globals.css"
 
 const googleSans = localFont({
@@ -26,8 +29,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" style={{ colorScheme: "light" }} className={`${googleSans.variable} ${geistMono.variable} h-full font-sans antialiased`}>
-      <body className="min-h-full bg-background text-foreground"><QueryProvider><TooltipProvider>{children}</TooltipProvider></QueryProvider></body>
+    <html lang="en" className={`${googleSans.variable} ${geistMono.variable} h-full font-sans antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
+      <body className="min-h-full bg-background text-foreground"><QueryProvider><ThemeProvider><TooltipProvider>{children}</TooltipProvider></ThemeProvider></QueryProvider><Suspense fallback={null}><VercelInsights /></Suspense></body>
     </html>
   )
 }

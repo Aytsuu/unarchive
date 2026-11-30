@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { test } from "node:test"
 import { MongoClient, ObjectId } from "mongodb"
-const { createInitialVersionedProject, createProjectVersion, captureLegacyBaseline, ProjectVersionConflictError, ProjectIdempotencyConflictError, ProjectNotFoundError, ProjectReferenceNotFoundError } = await import(new URL("../lib/projects/versions.ts", import.meta.url).href)
+const { createInitialVersionedProject, createProjectVersion, captureLegacyBaseline, ProjectVersionConflictError, ProjectIdempotencyConflictError, ProjectNotFoundError, ProjectReferenceNotFoundError } = await import(new URL("../apps/web/lib/projects/versions.ts", import.meta.url).href)
 
 const uri = process.env.PROJECT_VERSIONS_TEST_URI
 
@@ -19,7 +19,7 @@ test("snapshots, updates and legacy baselines remain atomic and immutable", { sk
     await projects.insertOne({ _id: source, ownerId: "other", title: "Original reference", demos: [], createdAt: new Date(), updatedAt: new Date() })
     const projectId = new ObjectId()
     const createdAt = new Date("2024-01-01T00:00:00Z")
-    const metadata = { projectType: "thesis" as const, title: "Original", description: "", abstract: "Original abstract", institution: "University", dateEnded: "2024-05", referenceProjectIds: [source.toHexString()], topics: [], links: [], contributors: ["Example, A."], consents: { permission: true as const, contributorsPermission: true as const, detailsAccurate: true as const, universityIp: true as const } }
+    const metadata = { projectType: "thesis" as const, title: "Original", abstract: "Original abstract", institution: "University", dateEnded: "2024-05", referenceProjectIds: [source.toHexString()], topics: [], links: [], contributors: ["Example, A."], consents: { permission: true as const, contributorsPermission: true as const, detailsAccurate: true as const, universityIp: true as const } }
     const original = { ...metadata, _id: projectId, ownerId: "owner", demos: ["first-key"], createdAt, updatedAt: createdAt }
     await createInitialVersionedProject(client, db, original)
     assert.equal((await projects.findOne({ _id: projectId }))?.currentVersion, 1)

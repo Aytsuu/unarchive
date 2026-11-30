@@ -14,7 +14,7 @@ ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 empty :=
 space := $(empty) $(empty)
 
-SUPPORTED := stack del dev db db-user
+SUPPORTED := stack del dev db db-data db-user
 ifneq ($(filter $(firstword $(MAKECMDGOALS)),$(SUPPORTED)),)
   ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
   ifneq ($(ARGS),)
@@ -40,7 +40,7 @@ endif
 
 MCP_URL ?= http://127.0.0.1:3000/api/mcp
 
-.PHONY: help project ps logs stack stack-run stack-stop stack-quit dev dev-reset del del-container del-volume db db-collections db-shell db-reset-auth db-reset-projects db-user mcp-inspector
+.PHONY: help project ps logs stack stack-run stack-stop stack-quit dev dev-reset del del-container del-volume db db-collections db-shell db-reset-auth db-reset-projects db-data db-data-clear db-user mcp-inspector
 
 help:
 	@Write-Output 'Worktree commands. Hyphen form works too (make stack-stop).'
@@ -53,6 +53,7 @@ help:
 	@Write-Output '  make del volume CONFIRM=<project>   Remove this worktree MongoDB container and data volume'
 	@Write-Output '  make db-user email@example.com   Show that local user, accounts, moderator grant, and policy acceptance'
 	@Write-Output '  make db collections       List collections, then view one by name'
+	@Write-Output '  make db-data clear        List collections, then delete documents in one collection or all'
 	@Write-Output '  make db shell             Open mongosh in this worktree MongoDB'
 	@Write-Output '  make db reset-auth        Delete local authentication records (asks for the database name)'
 	@Write-Output '  make db reset-projects    Delete local project and submission records (asks for the database name)'
@@ -103,6 +104,12 @@ db:
 
 db-collections:
 	@$(DBPREP); $$id = Invoke-Compose ps --status running -q mongodb; if (-not $$id) { Write-Host "MongoDB for $$project is not running. Start it with: make stack run"; exit 1 }; Invoke-Compose --progress quiet cp (Join-Path $$root 'scripts/mongo-collections.js') mongodb:/tmp/unarchive-mongo-collections.js | Out-Null; Invoke-Compose --progress quiet cp (Join-Path $$root 'scripts/mongo-collection.js') mongodb:/tmp/unarchive-mongo-collection.js | Out-Null; Write-Output ("project $$project database $$dbName"); Invoke-Compose exec -T -e ('MONGODB_DB_NAME=' + $$dbName) mongodb mongosh --quiet --host 127.0.0.1 --file /tmp/unarchive-mongo-collections.js; if ($$LASTEXITCODE -ne 0) { exit $$LASTEXITCODE }; if ([Console]::IsInputRedirected) { exit 0 }; $$chosen = (Read-Host 'Collection to view (press Enter to stop)').Trim(); if (-not $$chosen) { exit 0 }; if ($$chosen -notmatch '^[A-Za-z_][A-Za-z0-9_.-]{0,63}$$') { Write-Host 'Enter a collection name from the list, such as projects or user.'; exit 1 }; Invoke-Compose exec -T -e ('MONGODB_DB_NAME=' + $$dbName) -e ('COLLECTION_NAME=' + $$chosen) mongodb mongosh --quiet --host 127.0.0.1 --file /tmp/unarchive-mongo-collection.js; if ($$LASTEXITCODE -ne 0) { exit $$LASTEXITCODE }
+
+db-data:
+	@& '$(MAKE)' --no-print-directory $(if $(GOAL),db-data-$(GOAL),help)
+
+db-data-clear:
+	@$(DBPREP); $$id = Invoke-Compose ps --status running -q mongodb; if (-not $$id) { Write-Host "MongoDB for $$project is not running. Start it with: make stack run"; exit 1 }; Invoke-Compose --progress quiet cp (Join-Path $$root 'scripts/mongo-collections.js') mongodb:/tmp/unarchive-mongo-collections.js | Out-Null; Invoke-Compose --progress quiet cp (Join-Path $$root 'scripts/mongo-clear.js') mongodb:/tmp/unarchive-mongo-clear.js | Out-Null; Write-Output ("project $$project database $$dbName"); Invoke-Compose exec -T -e ('MONGODB_DB_NAME=' + $$dbName) mongodb mongosh --quiet --host 127.0.0.1 --file /tmp/unarchive-mongo-collections.js; if ($$LASTEXITCODE -ne 0) { exit $$LASTEXITCODE }; if ([Console]::IsInputRedirected) { exit 0 }; $$chosen = (Read-Host 'Collection to clear, or all').Trim(); if (-not $$chosen) { exit 0 }; if ($$chosen -cne 'all' -and ($$chosen.StartsWith('system.') -or $$chosen -notmatch '^[A-Za-z_][A-Za-z0-9_.-]{0,63}$$')) { Write-Host 'Enter a collection name from the list, or all.'; exit 1 }; Invoke-Compose exec -T -e ('MONGODB_DB_NAME=' + $$dbName) -e ('COLLECTION_NAME=' + $$chosen) mongodb mongosh --quiet --host 127.0.0.1 --file /tmp/unarchive-mongo-clear.js; if ($$LASTEXITCODE -ne 0) { exit $$LASTEXITCODE }
 
 db-shell:
 	@$(DBPREP); $$id = Invoke-Compose ps --status running -q mongodb; if (-not $$id) { Write-Host "MongoDB for $$project is not running. Start it with: make stack run"; exit 1 }; Invoke-Compose --progress quiet cp (Join-Path $$root 'scripts/mongo-shell.sh') mongodb:/tmp/unarchive-mongo-shell.sh | Out-Null; Invoke-Compose exec -e ('MONGODB_DB_NAME=' + $$dbName) mongodb bash /tmp/unarchive-mongo-shell.sh

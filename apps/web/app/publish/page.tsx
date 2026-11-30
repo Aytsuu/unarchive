@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { connection } from "next/server"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
+import { PageSkeleton } from "@/components/page-skeleton"
 import { PublishForm } from "@/components/publish/publish-form"
 import { auth } from "@/lib/auth"
 
@@ -14,5 +15,5 @@ async function PublishContent() {
 }
 
 export default function PublishPage() {
-  return <Suspense fallback={<main className="min-h-dvh bg-background" />}><PublishContent /></Suspense>
+  return <Suspense fallback={<PageSkeleton label="Loading publish form" />}><PublishContent /></Suspense>
 }

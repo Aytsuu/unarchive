@@ -36,6 +36,7 @@ const linkedNodeModules = linkedNodeModulesRoot()
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@unarchive/domain", "@unarchive/server"],
+  allowedDevOrigins: ["*.ngrok-free.dev"],
   experimental: {
     agentFeedback: true,
     ...(linkedNodeModules

@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert"
 import { randomUUID } from "node:crypto"
 import { test } from "node:test"
 import { MongoClient } from "mongodb"
-const { parseReferenceQuery, searchReferenceProjects, claimReferenceSearch } = await import(new URL("../lib/projects/reference-search.ts", import.meta.url).href)
+const { parseReferenceQuery, searchReferenceProjects, claimReferenceSearch } = await import(new URL("../apps/web/lib/projects/reference-search.ts", import.meta.url).href)
 
 test("reference search validates and escapes user queries", () => {
   assert.equal(parseReferenceQuery("  Example  "), "Example")

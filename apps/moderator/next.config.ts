@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
     const web = (process.env.WEB_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "")
     return [
       { source: "/assets/:path*", destination: `${web}/assets/:path*` },
+      { source: "/publish/undo-curve.svg", destination: `${web}/publish/undo-curve.svg` },
+      { source: "/publish/undo-arrow.svg", destination: `${web}/publish/undo-arrow.svg` },
       { source: "/api/notifications", destination: `${web}/api/notifications` },
       { source: "/api/notifications/:path*", destination: `${web}/api/notifications/:path*` },
       { source: "/api/auth/:path*", destination: `${web}/api/auth/:path*` },

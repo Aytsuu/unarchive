@@ -22,6 +22,19 @@ export const auth = createAppAuth({
   baseURL,
   google: clientId && clientSecret ? { clientId, clientSecret } : undefined,
   onAuthenticatedEmail: (database, email, source) => recordTermsAcceptanceByEmail(database, email, source),
+  async sendResetPassword({ email, url }) {
+    after(async () => {
+      try {
+        await sendEmail({
+          to: email,
+          subject: "Reset your password",
+          text: `Reset your Unarchive password:\n${url}\n\nThis link expires in 1 hour. If you did not ask for a reset, you can ignore this email.`,
+        })
+      } catch {
+        console.error("Password reset email delivery failed")
+      }
+    })
+  },
   async sendVerificationOTP({ email, otp }) {
     // Scheduling delivery after the response prevents provider latency and
     // failures from disclosing whether the submitted email has an account.

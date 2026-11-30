@@ -7,7 +7,7 @@ async function LoginContent({ searchParams }: PageProps<"/login">) {
   const query = await searchParams
   const oauthError = typeof query.error === "string" ? query.error : typeof query.oauth_error === "string" ? query.oauth_error : undefined
   const returnTo = safeModeratorReturn(typeof query.next === "string" ? query.next : "", moderatorAppUrl()) ?? undefined
-  return <SessionCheck returnTo={returnTo}><LoginForm oauthError={oauthError} verified={query.verified === "1"} returnTo={returnTo} /></SessionCheck>
+  return <SessionCheck returnTo={returnTo}><LoginForm oauthError={oauthError} verified={query.verified === "1"} passwordReset={query.reset === "1"} returnTo={returnTo} /></SessionCheck>
 }
 
 export default function LoginPage(props: PageProps<"/login">) {

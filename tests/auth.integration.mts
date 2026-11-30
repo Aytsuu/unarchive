@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from "node:test"
 import { MongoClient } from "mongodb"
 // Resolve dynamically so Node can strip the source TypeScript without requiring
 // a test-only compiler or changing the application's TypeScript settings.
-const { createAppAuth } = await import(new URL("../lib/auth-config.ts", import.meta.url).href)
+const { createAppAuth } = await import(new URL("../packages/server/auth-config.ts", import.meta.url).href)
 
 // Run with: node --env-file=.env.local --experimental-strip-types --test tests/auth.integration.mts
 // Only the randomly named database created by this test is removed in cleanup.

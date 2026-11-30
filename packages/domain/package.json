@@ -4,8 +4,10 @@
   "type": "module",
   "exports": {
     "./access": "./access.mjs",
+    "./api-keys": "./api-keys.mjs",
     "./submissions": "./submissions.mjs",
     "./return-url": "./return-url.mjs",
-    "./test-account": "./test-account.mjs"
+    "./test-account": "./test-account.mjs",
+    "./institutions": "./institutions.mjs"
   }
 }

@@ -96,7 +96,8 @@ export async function GET(request: Request) {
       getListingMetrics(listing.projects.map((project) => project.id)),
       session ? getSavedProjectIds(db, listing.projects.map((project) => new ObjectId(project.id)), session.user.id) : Promise.resolve(null),
     ])
-    const projects = listing.projects.map((project) => ({ ...project, views: metrics.views.get(project.id) ?? 0, stars: metrics.stars.get(project.id) ?? 0, ...(savedIds ? { saved: savedIds.has(project.id) } : {}) }))
+    // `views` is the pre-rename alias of `reads`, kept for one release.
+    const projects = listing.projects.map((project) => ({ ...project, reads: metrics.reads.get(project.id) ?? 0, views: metrics.reads.get(project.id) ?? 0, stars: metrics.stars.get(project.id) ?? 0, ...(savedIds ? { saved: savedIds.has(project.id) } : {}) }))
     return Response.json({ success: true, data: { ...listing, projects, pageSize } }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     console.error("Project listing failed", error)

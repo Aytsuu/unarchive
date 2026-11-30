@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { decideSubmission } from "@unarchive/domain/submissions"
+import { decideSubmission, promoteApprovedSubmissions } from "@unarchive/domain/submissions"
 import { requireModerator } from "../../../lib/gate"
 import { refreshPublicList } from "../../../lib/refresh-public-list"
 import { db, mongoClient } from "@unarchive/server/mongodb"
@@ -28,7 +28,11 @@ export async function decideReview(_state: DecisionState, formData: FormData): P
     const id = typeof submissionId === "string" ? submissionId : ""
     revalidatePath(`/reviews/${id}`)
     revalidatePath("/")
-    if (result.status === "approved") await refreshPublicList()
+    if (result.status === "approved") {
+      // Repair pass for approved submissions that were not published, moved out of the queue render.
+      await promoteApprovedSubmissions(db, mongoClient).catch(() => console.error("Approved submissions could not be promoted"))
+      await refreshPublicList()
+    }
   }
   return result
 }

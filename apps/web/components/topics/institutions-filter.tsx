@@ -3,8 +3,9 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { startTransition, useEffect, useMemo, useState, type RefObject } from "react"
-import { normalizeInstitution, useInstitutions } from "@/components/institutions/institution-catalog"
+import { startTransition, useMemo, useState, type RefObject } from "react"
+import { normalizeInstitution, useInstitutionIndex } from "@/components/institutions/institution-catalog"
+import { institutionRegions } from "@/lib/institutions/catalog"
 import {
   Combobox,
   ComboboxChip,
@@ -22,15 +23,33 @@ const overlayAvoidance = { side: "flip" as const, align: "shift" as const, fallb
 export function InstitutionsFilter({ value, onChange, anchor }: { value: string[]; onChange: (value: string[]) => void; anchor?: RefObject<Element | null> }) {
   const [selected, setSelected] = useState(value)
   const [input, setInput] = useState("")
+  // When the selection in the URL changes (back/forward, a link, a reset), show it.
   const valueKey = value.join("\0")
-  useEffect(() => { setSelected(valueKey === "" ? [] : valueKey.split("\0")) }, [valueKey])
-  const { data = [], isError, isPending, refetch } = useInstitutions()
-  const names = useMemo(() => [...new Set(data.map((item) => item.name))], [data])
+  const [syncedKey, setSyncedKey] = useState(valueKey)
+  if (syncedKey !== valueKey) {
+    setSyncedKey(valueKey)
+    setSelected(valueKey === "" ? [] : valueKey.split("\0"))
+  }
+  const { data, index, isError, isPending, refetch } = useInstitutionIndex()
+  // Options are institution ids (every campus of an institution is one option). Older links may hold
+  // plain names; those stay as chips showing the name.
+  const options = useMemo(() => (data ?? []).map((item) => ({ id: item.id, name: item.name, key: normalizeInstitution(item.name) })), [data])
+  const sharedNames = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const option of options) counts.set(option.key, (counts.get(option.key) ?? 0) + 1)
+    return counts
+  }, [options])
   const query = normalizeInstitution(input)
   const choices = useMemo(() => {
-    const matches = query ? names.filter((name) => normalizeInstitution(name).includes(query)) : names
-    return matches.slice(0, MATCH_LIMIT)
-  }, [names, query])
+    const matches = query ? options.filter((option) => option.key.includes(query)) : options
+    return matches.slice(0, MATCH_LIMIT).map((option) => option.id)
+  }, [options, query])
+  const label = (value: string) => index.get(value)?.name ?? value
+  const hint = (value: string) => {
+    const item = index.get(value)
+    if (!item || (sharedNames.get(normalizeInstitution(item.name)) ?? 0) < 2) return ""
+    return institutionRegions(item).join(", ")
+  }
 
   function change(next: string[]) {
     setSelected(next)
@@ -39,12 +58,12 @@ export function InstitutionsFilter({ value, onChange, anchor }: { value: string[
   }
 
   return (
-    <Combobox multiple items={choices} filteredItems={choices} value={selected} onValueChange={change} inputValue={input} onInputValueChange={setInput} limit={MATCH_LIMIT}>
+    <Combobox multiple items={choices} filteredItems={choices} value={selected} onValueChange={change} inputValue={input} onInputValueChange={setInput} itemToStringLabel={label} limit={MATCH_LIMIT}>
       <ComboboxChips aria-label="Institutions" className="w-full bg-background">
         {selected.map((institution) => (
-          <ComboboxChip key={institution} showRemove={false} aria-label={institution} className="gap-1 bg-secondary pr-1 text-secondary-foreground">
-            {institution}
-            <ComboboxPrimitive.ChipRemove aria-label={`Remove ${institution}`} className="flex size-4 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <ComboboxChip key={institution} showRemove={false} aria-label={label(institution)} className="gap-1 bg-secondary pr-1 text-secondary-foreground">
+            {label(institution)}
+            <ComboboxPrimitive.ChipRemove aria-label={`Remove ${label(institution)}`} className="flex size-4 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <HugeiconsIcon icon={Cancel01Icon} size={12} aria-hidden="true" />
             </ComboboxPrimitive.ChipRemove>
           </ComboboxChip>
@@ -65,7 +84,12 @@ export function InstitutionsFilter({ value, onChange, anchor }: { value: string[
         {isError && <p className="px-3 py-2 text-sm text-muted-foreground">Directory unavailable. <button type="button" className="underline" onClick={() => refetch()}>Retry</button></p>}
         <ComboboxEmpty>No institutions found.</ComboboxEmpty>
         <ComboboxList>
-          {(name: string) => <ComboboxItem key={name} value={name}><span className="min-w-0 truncate">{name}</span></ComboboxItem>}
+          {(id: string) => (
+            <ComboboxItem key={id} value={id}>
+              <span className="min-w-0 truncate">{label(id)}</span>
+              {hint(id) && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{hint(id)}</span>}
+            </ComboboxItem>
+          )}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>

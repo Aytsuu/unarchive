@@ -18,6 +18,7 @@ function isDisplayed(element: Element) {
 function isAvailable(element: AutofillControl) {
   if (element.closest("[data-dev-autofill], form[role='search']")) return false
   if (!element.hasAttribute("data-dev-institution") && element.closest("[data-dev-institution]")) return false
+  if (element instanceof HTMLSelectElement && element.closest("[data-dev-campus]")?.querySelector("[data-dev-campus-control]")) return false
   if (element.matches(":disabled, [aria-disabled='true']")) return false
   if (element instanceof HTMLInputElement && ["hidden", "submit", "button", "reset", "search"].includes(element.type)) return false
   if (element instanceof HTMLInputElement && element.type === "file") {
@@ -29,7 +30,7 @@ function isAvailable(element: AutofillControl) {
 }
 
 function controls() {
-  return Array.from(document.querySelectorAll<AutofillControl>("main input, main textarea, main select, main [role='checkbox'], main [data-dev-month-picker], main [data-dev-topics], main [data-dev-institution]"))
+  return Array.from(document.querySelectorAll<AutofillControl>("main input, main textarea, main select, main [role='checkbox'], main [data-dev-month-picker], main [data-dev-topics], main [data-dev-institution], main [data-dev-campus-control]"))
     .filter(isAvailable)
 }
 
@@ -52,7 +53,17 @@ function names(element: AutofillControl) {
     element.getAttribute("name") ?? "", element.id.replace(/^(signup|login)-/, ""), element.getAttribute("placeholder") ?? ""].map(normalize).filter(Boolean)
 }
 
+/** A select takes an option value or its visible text; the campus select falls back to "Not in the options". */
+function selectValue(element: HTMLSelectElement, value: string) {
+  const options = Array.from(element.options).filter((option) => !option.disabled)
+  const wanted = normalize(value)
+  const option = options.find((item) => item.value === value) ?? options.find((item) => normalize(item.text) === wanted)
+  if (option) return option.value
+  return element.closest("[data-dev-campus]") ? options.find((item) => item.value === "__custom__")?.value ?? value : value
+}
+
 function setValue(element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) {
+  if (element instanceof HTMLSelectElement) value = selectValue(element, value)
   const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
   Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(element, value)
   element.dispatchEvent(new Event("input", { bubbles: true }))
@@ -124,7 +135,12 @@ export async function autofillVisibleFields(config: AutofillConfig) {
     }
     const value = fieldValue(element, fields)
     if (value === undefined) continue
-    if (element.hasAttribute("data-dev-institution")) {
+    if (element.hasAttribute("data-dev-campus-control")) {
+      if (typeof value === "string") {
+        element.dispatchEvent(new CustomEvent("dev-autofill-campus", { detail: value }))
+        filled++
+      }
+    } else if (element.hasAttribute("data-dev-institution")) {
       if (typeof value === "string") {
         element.dispatchEvent(new CustomEvent("dev-autofill-institution", { detail: value }))
         filled++

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRef, useState, type FormEvent } from "react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -10,18 +10,21 @@ import { TopicsSelect } from "@/components/publish/topics-select"
 import { ProjectCredits } from "@/components/publish/project-credits"
 import { RepeatableFields, type RepeatableField } from "@/components/publish/repeatable-fields"
 import type { ReferenceProject } from "@/components/publish/reference-projects"
+import { useInstitutionIndex } from "@/components/institutions/institution-catalog"
+import { campusSelectionError, institutionPayload, type InstitutionValue } from "@/lib/institutions/catalog"
 
 export type RevisionInitial = {
-  id: string; title: string; description: string; abstract: string; institution: string
+  id: string; title: string; abstract: string; institution: InstitutionValue; staleCampus?: boolean
   dateStarted: string; dateEnded: string; topics: string[]; links: string[]; contributors: string[]
   references: ReferenceProject[]; unavailableIds: string[]; demoCount: number; reason: string; resubmitted: boolean
 }
 
 export function RevisionForm({ initial }: { initial: RevisionInitial }) {
   const [title, setTitle] = useState(initial.title)
-  const [description, setDescription] = useState(initial.description)
   const [abstract, setAbstract] = useState(initial.abstract)
   const [institution, setInstitution] = useState(initial.institution)
+  const { index: institutionIndex } = useInstitutionIndex()
+  const campusError = campusSelectionError(institution, institution.institutionId ? institutionIndex.get(institution.institutionId) : undefined)
   const dateStarted = initial.dateStarted
   const [dateEnded, setDateEnded] = useState(initial.dateEnded)
   const [topics, setTopics] = useState(initial.topics)
@@ -38,13 +41,21 @@ export function RevisionForm({ initial }: { initial: RevisionInitial }) {
   const inFlight = useRef(false)
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null)
   const unavailable = references.some((ref) => initial.unavailableIds.includes(ref.id))
+  const resubmitNeeds = [
+    !title.trim() ? "enter a title" : "",
+    unavailable ? "remove unavailable reference projects" : "",
+    campusError ? "choose or enter a campus" : "",
+    !confirmed ? "confirm the publishing statements" : "",
+  ].filter(Boolean)
+  const resubmitHint = pending || resubmitNeeds.length === 0 ? "" : `To resubmit, ${resubmitNeeds.length === 1 ? resubmitNeeds[0] : `${resubmitNeeds.slice(0, -1).join(", ")} and ${resubmitNeeds[resubmitNeeds.length - 1]}`}.`
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current || done || !confirmed || unavailable) return
+    if (campusError) { setError(campusError); return }
     if (retained.length + files.length > 5) { setError("Choose up to five demo images."); return }
     const project = {
-      projectType: "thesis", title, description, abstract, institution, dateStarted, dateEnded, topics,
+      projectType: "thesis", title, abstract, ...institutionPayload(institution), dateStarted, dateEnded, topics,
       links: links.map((field) => field.value.trim()).filter(Boolean),
       contributors: contributors.map((field) => field.value.trim()).filter(Boolean),
       referenceProjectIds: references.map((ref) => ref.id),
@@ -69,30 +80,46 @@ export function RevisionForm({ initial }: { initial: RevisionInitial }) {
     finally { inFlight.current = false; setPending(false) }
   }
 
-  return <main className="mx-auto max-w-3xl px-6 py-12">
-    <Link href="/home" className="text-sm underline">Back to home</Link>
-    <h1 className="mt-6 text-3xl font-semibold">Revise your submission</h1>
-    <section className="mt-6 rounded-xl border p-5" aria-labelledby="revision-reason">
-      <h2 id="revision-reason" className="font-medium">Moderator feedback</h2>
-      <p className="mt-2 whitespace-pre-wrap text-sm">{initial.reason}</p>
-    </section>
-    {done ? <p className="mt-6" role="status">Your revision has been submitted for review.</p> : <form onSubmit={submit} className="mt-8 space-y-6">
+  return <main className="min-h-dvh bg-background px-5 pb-20 text-foreground">
+    <header className="flex items-center justify-between gap-3 pt-9.25 sm:px-2.5">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-5.25">
+        <Link href="/home" aria-label="Back to home" aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault() }} className={buttonVariants({ variant: "secondary", size: "icon", className: pending ? "pointer-events-none opacity-50" : "" })}>
+          <span aria-hidden="true" className="relative block size-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/publish/undo-curve.svg" alt="" className="absolute left-[1.75px] top-[5.9px] dark:invert" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/publish/undo-arrow.svg" alt="" className="absolute left-[1.75px] top-[2.9px] dark:invert" />
+          </span>
+        </Link>
+        <span className="text-xl font-medium">Revise</span>
+      </div>
+      {!done && <Button type="submit" form="revision-form" disabled={pending || !confirmed || unavailable || !title.trim()} aria-describedby={resubmitHint ? "resubmit-hint" : undefined}>{pending ? "Submitting..." : "Resubmit for review"}</Button>}
+    </header>
+
+    <div className="mx-auto mt-12.75 w-full max-w-md">
+      <h1 className="text-center text-[26px] font-medium leading-7.75">Revise your submission</h1>
+      <p className="mt-2 text-center text-sm leading-5 text-muted-foreground">Review the feedback and update your project before resubmitting.</p>
+      <section className="mt-8 rounded-xl border p-5" aria-labelledby="revision-reason">
+        <h2 id="revision-reason" className="text-sm font-medium">Moderator feedback</h2>
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-5">{initial.reason}</p>
+      </section>
+      {done ? <p className="mt-6 text-sm" role="status">Your revision has been submitted for review.</p> : <form id="revision-form" onSubmit={submit} aria-busy={pending} className="mt-8 space-y-6">
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <fieldset disabled={pending} className="space-y-6">
-        <div className="space-y-2"><Label htmlFor="revision-title">Title</Label><Input id="revision-title" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        <div className="space-y-2"><Label htmlFor="revision-description">Short description</Label><Textarea id="revision-description" maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-        <div className="space-y-2"><Label htmlFor="revision-abstract">Abstract</Label><Textarea id="revision-abstract" maxLength={10000} value={abstract} onChange={(e) => setAbstract(e.target.value)} /></div>
-        <div className="space-y-2"><h2 className="font-medium">Topics</h2><TopicsSelect value={topics} onChange={setTopics} /></div>
-        <div className="space-y-2"><h2 className="font-medium">Links</h2><RepeatableFields kind="link" fields={links} onChange={setLinks} onAdd={() => setLinks((current) => [...current, { id: nextId.current++, value: "" }])} /></div>
-        <ProjectCredits institution={institution} onInstitutionChange={setInstitution} dateEnded={dateEnded} minDateEnded={dateStarted} onDateEndedChange={setDateEnded} contributors={contributors} onAddContributor={() => setContributors((current) => [...current, { id: nextId.current++, value: "" }])} onContributorsChange={setContributors} referenceProjects={references} onReferenceProjectsChange={setReferences} />
+      {resubmitHint && <p id="resubmit-hint" className="text-sm text-muted-foreground">{resubmitHint}</p>}
+      <fieldset disabled={pending} className="min-w-0 space-y-6">
+        <div className="space-y-2"><Label htmlFor="revision-title">Project Title</Label><Input id="revision-title" variant="soft" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="revision-abstract">Abstract</Label><Textarea id="revision-abstract" maxLength={10000} value={abstract} onChange={(e) => setAbstract(e.target.value)} className="h-44" /></div>
+        <div className="space-y-2"><h2 className="text-sm font-medium">Topics</h2><TopicsSelect value={topics} onChange={setTopics} variant="soft" /></div>
+        <div className="space-y-2"><h2 className="text-sm font-medium">Links</h2><RepeatableFields kind="link" fields={links} onChange={setLinks} onAdd={() => setLinks((current) => [...current, { id: nextId.current++, value: "" }])} variant="soft" /></div>
+        <ProjectCredits variant="soft" institution={institution} onInstitutionChange={setInstitution} campusError={campusError ?? undefined} staleCampus={initial.staleCampus && institution.campusCustom && institution.campus === initial.institution.campus} dateEnded={dateEnded} minDateEnded={dateStarted} onDateEndedChange={setDateEnded} contributors={contributors} onAddContributor={() => setContributors((current) => [...current, { id: nextId.current++, value: "" }])} onContributorsChange={setContributors} referenceProjects={references} onReferenceProjectsChange={setReferences} />
         {unavailable && <p role="alert" className="text-sm text-destructive">Remove unavailable reference projects before resubmitting.</p>}
-        <section className="space-y-3"><h2 className="font-medium">Demo images</h2>
+        <section className="space-y-3"><h2 className="text-sm font-medium">Demo images</h2>
           {retained.map((index) => <div key={index} className="flex items-center gap-3"><img src={`/api/submissions/${initial.id}/demos/${index}`} alt={`Submitted demo ${index + 1}`} className="size-20 rounded object-cover" /><Button type="button" variant="outline" onClick={() => setRetained((current) => current.filter((value) => value !== index))}>Remove image {index + 1}</Button></div>)}
-          <Label htmlFor="revision-demos">Add PNG or JPEG images (maximum five total)</Label><Input id="revision-demos" type="file" accept="image/png,image/jpeg" multiple onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); attempt.current = null }} />
+          <Label htmlFor="revision-demos">Add PNG or JPEG images (maximum five total)</Label><Input id="revision-demos" variant="soft" type="file" accept="image/png,image/jpeg" multiple onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); attempt.current = null }} />
         </section>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} required />I confirm I have permission to publish, have contributor permission, the details are accurate, and the project respects university intellectual property.</label>
-        <Button type="submit" disabled={!confirmed || unavailable || !title.trim()}>{pending ? "Submitting..." : "Resubmit for review"}</Button>
       </fieldset>
     </form>}
+    </div>
   </main>
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { isLandingHeaderCompact, isLandingHeaderCompactFromSentinel } from "../lib/landing/header-scroll.ts"
+import { isLandingHeaderCompact, isLandingHeaderCompactFromSentinel } from "../apps/web/lib/landing/header-scroll.ts"
 
 test("the landing header stays expanded only while the page is pinned to the top edge", () => {
   assert.equal(isLandingHeaderCompact(0), false)
@@ -13,9 +13,9 @@ test("the landing header stays expanded only while the page is pinned to the top
 })
 
 test("the landing header morphs with a sentinel observer instead of a window scroll listener", async () => {
-  const header = await readFile(fileURLToPath(new URL("../components/landing/landing-header.tsx", import.meta.url)), "utf8")
-  const page = await readFile(fileURLToPath(new URL("../components/landing/landing-page.tsx", import.meta.url)), "utf8")
-  const logo = await readFile(fileURLToPath(new URL("../components/brand/brand-logo.tsx", import.meta.url)), "utf8")
+  const header = await readFile(fileURLToPath(new URL("../apps/web/components/landing/landing-header.tsx", import.meta.url)), "utf8")
+  const page = await readFile(fileURLToPath(new URL("../apps/web/components/landing/landing-page.tsx", import.meta.url)), "utf8")
+  const logo = await readFile(fileURLToPath(new URL("../apps/web/components/brand/brand-logo.tsx", import.meta.url)), "utf8")
   assert.match(header, /"use client"/)
   assert.match(header, /IntersectionObserver/)
   assert.match(header, /isLandingHeaderCompactFromSentinel/)

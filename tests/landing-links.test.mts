@@ -2,12 +2,12 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { PROJECT_TOPICS } from "../lib/project-topics.mjs"
-import { topicSlug } from "../lib/projects/topic-slug.mjs"
-const { landingAccountLinks, landingExploreHref, landingFooterGroups, landingGetStartedHref, landingPublishHref, landingTopicTiles } = await import(new URL("../lib/landing/links.ts", import.meta.url).href)
+import { PROJECT_TOPICS } from "../apps/web/lib/project-topics.mjs"
+import { topicSlug } from "../apps/web/lib/projects/topic-slug.mjs"
+const { landingAccountLinks, landingExploreHref, landingFooterGroups, landingGetStartedHref, landingPublishHref, landingTopicTiles } = await import(new URL("../apps/web/lib/landing/links.ts", import.meta.url).href)
 
 test("hero headline and actions match the Figma landing hero", async () => {
-  const source = await readFile(fileURLToPath(new URL("../components/landing/landing-page.tsx", import.meta.url)), "utf8")
+  const source = await readFile(fileURLToPath(new URL("../apps/web/components/landing/landing-page.tsx", import.meta.url)), "utf8")
   assert.match(source, /Research deserves a<br \/>life beyond the archive/)
   assert.doesNotMatch(source, /life beyond the archive\./)
   assert.match(source, /text-\[75px\]/)
