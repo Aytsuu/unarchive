@@ -62,14 +62,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --global vercel@latest
-      # Run from the repository root; each Vercel project's Root Directory (apps/web or
-      # apps/moderator) and its Production env vars come from `vercel pull`.
-      - run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - run: vercel build --prod --token="$VERCEL_TOKEN"
+      # Build on Vercel so production secret values are available during the build.
+      # Project Root Directory selects the app; the repository root contains the workspace.
       - name: Deploy ${{ matrix.app }}
         id: deploy
         run: |
-          url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+          url="$(vercel deploy --prod --yes --token="$VERCEL_TOKEN")"
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### ${{ matrix.app }}: $url" >> "$GITHUB_STEP_SUMMARY"
 
