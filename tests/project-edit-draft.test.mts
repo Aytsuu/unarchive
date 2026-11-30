@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-const { prepareProjectEdit } = await import(new URL("../lib/projects/edit-draft.ts", import.meta.url).href)
+const { prepareProjectEdit } = await import(new URL("../apps/web/lib/projects/edit-draft.ts", import.meta.url).href)
 
 test("project edits trim values without dropping ordered authors, references, or topic assignments", () => {
   const draft = { title: "  Final title  ", abstract: " Abstract ", institution: { institution: " Campus " }, dateStarted: "2023-04", dateEnded: "2024-05", topics: ["AI & Data Science"], links: [{ value: " https://example.org " }, { value: " " }], contributors: [{ value: " Rivera, A. " }, { value: " Santos, B. " }], references: [{ id: "abcdef0123456789abcdef01" }] }

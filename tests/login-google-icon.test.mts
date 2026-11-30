@@ -4,8 +4,8 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 test("the login Google button uses the Figma Google mark", async () => {
-  const iconPath = fileURLToPath(new URL("../public/assets/icons/google.svg", import.meta.url))
-  const source = await readFile(fileURLToPath(new URL("../components/auth/login-form.tsx", import.meta.url)), "utf8")
+  const iconPath = fileURLToPath(new URL("../apps/web/public/assets/icons/google.svg", import.meta.url))
+  const source = await readFile(fileURLToPath(new URL("../apps/web/components/auth/login-form.tsx", import.meta.url)), "utf8")
   const icon = await readFile(iconPath, "utf8")
   const file = await stat(iconPath)
   assert.ok(file.size > 0)
@@ -18,8 +18,8 @@ test("the login Google button uses the Figma Google mark", async () => {
 })
 
 test("the login brand mark links to the landing page like signup", async () => {
-  const login = await readFile(fileURLToPath(new URL("../components/auth/login-form.tsx", import.meta.url)), "utf8")
-  const signup = await readFile(fileURLToPath(new URL("../components/signup/signup-flow.tsx", import.meta.url)), "utf8")
+  const login = await readFile(fileURLToPath(new URL("../apps/web/components/auth/login-form.tsx", import.meta.url)), "utf8")
+  const signup = await readFile(fileURLToPath(new URL("../apps/web/components/signup/signup-flow.tsx", import.meta.url)), "utf8")
   assert.match(signup, /<Link href="\/" className="text-xl font-medium leading-10 focus-visible:outline-2 focus-visible:outline-ring"><BrandLogo \/><\/Link>/)
   assert.match(login, /<Link href="\/" className="text-xl font-medium leading-10 focus-visible:outline-2 focus-visible:outline-ring"><BrandLogo \/><\/Link>/)
 })

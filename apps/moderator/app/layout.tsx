@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
-import type { ReactNode } from "react"
+import { Suspense, type ReactNode } from "react"
+import { VercelInsights } from "@/components/vercel-insights"
 import { Geist_Mono } from "next/font/google"
 import localFont from "next/font/local"
 import { QueryProvider } from "@/components/query-provider"
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body className="min-h-full bg-background text-foreground"><QueryProvider><ThemeProvider><TooltipProvider>{children}</TooltipProvider></ThemeProvider></QueryProvider></body>
+      <body className="min-h-full bg-background text-foreground"><QueryProvider><ThemeProvider><TooltipProvider>{children}</TooltipProvider></ThemeProvider></QueryProvider><Suspense fallback={null}><VercelInsights /></Suspense></body>
     </html>
   )
 }

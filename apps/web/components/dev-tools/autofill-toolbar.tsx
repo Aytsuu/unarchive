@@ -11,7 +11,10 @@ export function DevAutofillToolbar() {
   const [pending, setPending] = useState(false)
   const [moderator, setModerator] = useState<boolean | null>(null)
   const [grantState, setGrantState] = useState<"idle" | "pending" | "error">("idle")
-  const [grantMessage, setGrantMessage] = useState("")
+  // A grant message belongs to the page it was shown on, so navigating clears it.
+  const [grantNote, setGrantNote] = useState<{ pathname: string; text: string } | null>(null)
+  const grantMessage = grantNote?.pathname === pathname ? grantNote.text : ""
+  const setGrantMessage = (text: string) => setGrantNote(text ? { pathname, text } : null)
 
   useEffect(() => {
     const update = () => setVisible(hasAutofillFields())
@@ -23,7 +26,6 @@ export function DevAutofillToolbar() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setGrantMessage("")
     fetch("/api/dev/moderator", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return setModerator(false)

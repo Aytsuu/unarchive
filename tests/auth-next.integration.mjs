@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
@@ -49,8 +50,9 @@ test("Next signup sends an OTP and verification establishes the onboarding sessi
     await new Promise((resolve, reject) => freePortServer.close((error) => error ? reject(error) : resolve()))
     const origin = `http://127.0.0.1:${appPort}`
 
-    child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(appPort), "-H", "127.0.0.1"], {
-      cwd: process.cwd(), windowsHide: true, stdio: "ignore",
+    // The web app lives in apps/web; next is hoisted to the workspace root node_modules.
+    child = spawn(process.execPath, [fileURLToPath(new URL("../node_modules/next/dist/bin/next", import.meta.url)), "start", "-p", String(appPort), "-H", "127.0.0.1"], {
+      cwd: fileURLToPath(new URL("../apps/web", import.meta.url)), windowsHide: true, stdio: "ignore",
       env: {
         ...process.env,
         MONGODB_DB_NAME: databaseName,

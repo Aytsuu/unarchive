@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { test } from "node:test"
 import { MongoClient, ObjectId } from "mongodb"
-const { getProjectSaved, getSavedProjectIds, listSavedProjects, setProjectSaved } = await import(new URL("../lib/projects/saved.ts", import.meta.url).href)
+const { getProjectSaved, getSavedProjectIds, listSavedProjects, setProjectSaved } = await import(new URL("../apps/web/lib/projects/saved.ts", import.meta.url).href)
 
 const uri = process.env.MONGODB_URI
 test("saved projects are private, idempotent, paginated, and exclude withdrawn projects", { skip: !uri, timeout: 60000 }, async () => {

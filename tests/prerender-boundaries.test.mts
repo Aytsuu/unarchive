@@ -18,7 +18,7 @@ async function pageFiles(dir: string): Promise<string[]> {
 }
 
 test("pages that read request data keep that work out of an async default export", async () => {
-  const appDir = fileURLToPath(new URL("../app", import.meta.url))
+  const appDir = fileURLToPath(new URL("../apps/web/app", import.meta.url))
   const files = await pageFiles(appDir)
   const blocking = []
   for (const file of files) {
@@ -29,7 +29,7 @@ test("pages that read request data keep that work out of an async default export
 })
 
 test("pages that read a session wait for the request before auth can read the current time", async () => {
-  const appDir = fileURLToPath(new URL("../app", import.meta.url))
+  const appDir = fileURLToPath(new URL("../apps/web/app", import.meta.url))
   const files = await pageFiles(appDir)
   const missing = []
   for (const file of files) {

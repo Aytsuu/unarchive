@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-const { relatedProjectCards, relatedProjectIds, citedByMatch } = await import(new URL("../lib/projects/related-projects.ts", import.meta.url).href)
+const { relatedProjectCards, relatedProjectIds, citedByMatch } = await import(new URL("../apps/web/lib/projects/related-projects.ts", import.meta.url).href)
 
 const first = "abcdef0123456789abcdef01"
 const second = "abcdef0123456789abcdef02"

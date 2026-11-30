@@ -24,8 +24,8 @@ export function LandingHeader({ account }: { account: ReactNode }) {
 
   return (
     <>
-      <div ref={sentinelRef} aria-hidden="true" className="pointer-events-none h-px w-full" />
-      <div className="pointer-events-none sticky top-0 z-50 w-full">
+      <div ref={sentinelRef} aria-hidden="true" className="pointer-events-none relative top-18 h-px w-full" />
+      <div className={cn("pointer-events-none sticky z-50 w-full", compact ? "top-0" : "-top-18")}>
         <header
           data-compact={compact ? "true" : "false"}
           className={cn(

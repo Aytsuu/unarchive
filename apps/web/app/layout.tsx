@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { themeBootScript } from "@/lib/theme/boot-script";
 import { DevAutofillToolbar } from "@/components/dev-tools/autofill-toolbar";
+import { VercelInsights } from "@/components/vercel-insights";
 import { stripExtensionHydrationAttributesScript } from "@/lib/hydration/extension-attributes";
 
 const googleSans = localFont({
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: stripExtensionHydrationAttributesScript }} />
         <QueryProvider><ThemeProvider><TooltipProvider>{children}<Toaster />{process.env.NODE_ENV === "development" && <Suspense fallback={null}><DevAutofillToolbar /></Suspense>}</TooltipProvider></ThemeProvider></QueryProvider>
+        <Suspense fallback={null}><VercelInsights /></Suspense>
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-const { parseProposalMessage, ProposalValidationError } = await import(new URL("../lib/projects/proposal-validation.ts", import.meta.url).href)
+const { parseProposalMessage, ProposalValidationError } = await import(new URL("../apps/web/lib/projects/proposal-validation.ts", import.meta.url).href)
 
 test("trims and requires a proposal message up to 10,000 characters", () => {
   assert.equal(parseProposalMessage("  Hello collaborators.  "), "Hello collaborators.")

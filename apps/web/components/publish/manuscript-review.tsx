@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type PointerEvent } from "react"
 import { Document, Page, pdfjs } from "react-pdf"
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist"
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, File02Icon, FileUploadIcon } from "@hugeicons/core-free-icons"
@@ -153,12 +153,13 @@ export function ManuscriptReview({ onApply, onSourcesReset, onResults, viewReque
     box.scrollTo({ top: Math.max(0, y + 12 - box.clientHeight / 3), behavior: "smooth" })
   }
 
-  const acceptRef = useRef<(file: File) => void>(() => {})
+  // Reads the latest acceptFile without making the effect re-run when it changes.
+  const acceptInitialFile = useEffectEvent((next: File) => { void acceptFile(next) })
   const acceptedInitial = useRef<File | null>(null)
   useEffect(() => {
     if (!initialFile || acceptedInitial.current === initialFile) return
     acceptedInitial.current = initialFile
-    acceptRef.current(initialFile)
+    acceptInitialFile(initialFile)
   }, [initialFile])
 
   async function acceptFile(next: File) {
@@ -173,8 +174,6 @@ export function ManuscriptReview({ onApply, onSourcesReset, onResults, viewReque
     if (signature !== "%PDF-") return setMessage("Choose a valid PDF document.")
     setFile(next)
   }
-
-  acceptRef.current = (next) => { void acceptFile(next) }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.files?.[0]

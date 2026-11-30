@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { ObjectId } from "mongodb"
-const { projectSnapshot, ProjectVersionConflictError, createProjectVersion, captureLegacyBaseline, createInitialVersionedProject } = await import(new URL("../lib/projects/versions.ts", import.meta.url).href)
+const { projectSnapshot, ProjectVersionConflictError, createProjectVersion, captureLegacyBaseline, createInitialVersionedProject } = await import(new URL("../apps/web/lib/projects/versions.ts", import.meta.url).href)
 
 const id = new ObjectId("65c000000000000000000001")
 const when = new Date("2025-05-01T00:00:00Z")

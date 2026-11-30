@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { test } from "node:test"
 import { MongoClient, ObjectId } from "mongodb"
-const { createInitialVersionedProject, createProjectVersion, captureLegacyBaseline, ProjectVersionConflictError, ProjectIdempotencyConflictError, ProjectNotFoundError, ProjectReferenceNotFoundError } = await import(new URL("../lib/projects/versions.ts", import.meta.url).href)
+const { createInitialVersionedProject, createProjectVersion, captureLegacyBaseline, ProjectVersionConflictError, ProjectIdempotencyConflictError, ProjectNotFoundError, ProjectReferenceNotFoundError } = await import(new URL("../apps/web/lib/projects/versions.ts", import.meta.url).href)
 
 const uri = process.env.PROJECT_VERSIONS_TEST_URI
 

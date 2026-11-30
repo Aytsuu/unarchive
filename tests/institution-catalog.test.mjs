@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 
 const read = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"))
-const catalog = await read("../public/data/philippine-institutions.json")
-const mapping = await read("../lib/institutions/data/institution-id-mapping.json")
-const source = await read("../lib/institutions/data/ched-directory.json")
+const catalog = await read("../apps/web/public/data/philippine-institutions.json")
+const mapping = await read("../apps/web/lib/institutions/data/institution-id-mapping.json")
+const source = await read("../apps/web/lib/institutions/data/ched-directory.json")
 
 test("directory records retain unique identifiers and have bounded valid institution names", () => {
   assert.ok(catalog.length > 1800)

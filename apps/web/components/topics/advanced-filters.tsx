@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { InstitutionsFilter } from "@/components/topics/institutions-filter"
 import { YearPicker } from "@/components/topics/year-picker"
 import { Button } from "@/components/ui/button"
@@ -18,19 +18,25 @@ export function AdvancedFilters({ value, onChange }: { value: TopicFilters; onCh
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState(value.search)
   const panel = useRef<HTMLDivElement>(null)
-  const valueRef = useRef(value)
-  valueRef.current = value
 
-  useEffect(() => { setKeyword(value.search) }, [value.search])
+  // When the URL's search changes (back/forward, a link, a reset), show it in the keyword box.
+  const [syncedSearch, setSyncedSearch] = useState(value.search)
+  if (syncedSearch !== value.search) {
+    setSyncedSearch(value.search)
+    setKeyword(value.search)
+  }
+
+  // Commits the typed keyword against the latest filters, 300 ms after typing stops.
+  const commitKeyword = useEffectEvent((search: string) => {
+    if (search === value.search) return
+    const next = { ...value, search }
+    if (next.yearFrom && next.yearTo && next.yearFrom > next.yearTo) return
+    onChange(next)
+  })
   useEffect(() => {
-    if (keyword === valueRef.current.search) return
-    const timer = setTimeout(() => {
-      const next = { ...valueRef.current, search: keyword }
-      if (next.yearFrom && next.yearTo && next.yearFrom > next.yearTo) return
-      onChange(next)
-    }, 300)
+    const timer = setTimeout(() => commitKeyword(keyword), 300)
     return () => clearTimeout(timer)
-  }, [keyword, onChange])
+  }, [keyword])
 
   function update(patch: Partial<TopicFilters>) {
     const next = { ...value, search: keyword, ...patch }

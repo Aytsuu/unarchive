@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-const { parseProject } = await import(new URL("../lib/projects/validation.ts", import.meta.url).href)
+const { parseProject } = await import(new URL("../apps/web/lib/projects/validation.ts", import.meta.url).href)
 
 const valid = { title: " Test ", institution: " University ", links: [" https://example.com/path ", ""], contributors: [" Ada ", " "], consents: { permission: true, contributorsPermission: true, detailsAccurate: true, universityIp: true } }
 

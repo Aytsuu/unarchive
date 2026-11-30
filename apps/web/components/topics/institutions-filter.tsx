@@ -3,7 +3,7 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { startTransition, useEffect, useMemo, useState, type RefObject } from "react"
+import { startTransition, useMemo, useState, type RefObject } from "react"
 import { normalizeInstitution, useInstitutionIndex } from "@/components/institutions/institution-catalog"
 import { institutionRegions } from "@/lib/institutions/catalog"
 import {
@@ -23,8 +23,13 @@ const overlayAvoidance = { side: "flip" as const, align: "shift" as const, fallb
 export function InstitutionsFilter({ value, onChange, anchor }: { value: string[]; onChange: (value: string[]) => void; anchor?: RefObject<Element | null> }) {
   const [selected, setSelected] = useState(value)
   const [input, setInput] = useState("")
+  // When the selection in the URL changes (back/forward, a link, a reset), show it.
   const valueKey = value.join("\0")
-  useEffect(() => { setSelected(valueKey === "" ? [] : valueKey.split("\0")) }, [valueKey])
+  const [syncedKey, setSyncedKey] = useState(valueKey)
+  if (syncedKey !== valueKey) {
+    setSyncedKey(valueKey)
+    setSelected(valueKey === "" ? [] : valueKey.split("\0"))
+  }
   const { data, index, isError, isPending, refetch } = useInstitutionIndex()
   // Options are institution ids (every campus of an institution is one option). Older links may hold
   // plain names; those stay as chips showing the name.

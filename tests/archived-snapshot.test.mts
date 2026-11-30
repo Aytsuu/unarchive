@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-const { ARCHIVED_SNAPSHOT_HEADING, archivedSnapshotDescription } = await import(new URL("../lib/projects/archived-snapshot.ts", import.meta.url).href)
+const { ARCHIVED_SNAPSHOT_HEADING, archivedSnapshotDescription } = await import(new URL("../apps/web/lib/projects/archived-snapshot.ts", import.meta.url).href)
 
 test("describes a preserved snapshot date without inventing one", () => {
   assert.equal(ARCHIVED_SNAPSHOT_HEADING, "You're viewing an archived snapshot")
