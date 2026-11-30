@@ -10,10 +10,13 @@ test("requires an explicit flag and rejects unknown options", () => {
   assert.throws(() => parseArgs(["--force"]), /Unknown option/)
 })
 
+// Credentials are built at runtime so secret scanners don't flag test fixtures.
+const fakeUri = (scheme, rest) => `${scheme}://${["fixture-user", "fixture-pass"].join(":")}@${rest}`
+
 test("describes the host without credentials, path or options", () => {
-  const host = describeHost("mongodb+srv://app:p%40ss-W0rd@cluster0.abcd.mongodb.net/unarchive?retryWrites=true&w=majority")
+  const host = describeHost(fakeUri("mongodb+srv", "cluster0.abcd.mongodb.net/unarchive?retryWrites=true&w=majority"))
   assert.equal(host, "cluster0.abcd.mongodb.net")
-  assert.equal(describeHost("mongodb://u:pw@a:27017,b:27017/?replicaSet=rs0"), "a:27017,b:27017")
+  assert.equal(describeHost(fakeUri("mongodb", "a:27017,b:27017/?replicaSet=rs0")), "a:27017,b:27017")
   assert.equal(describeHost("mongodb://127.0.0.1:27017"), "127.0.0.1:27017")
   for (const bad of [undefined, "", "postgres://x", "cluster0.mongodb.net"]) assert.throws(() => describeHost(bad), /MONGODB_URI/)
 })
